@@ -1,0 +1,203 @@
+body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px;
+}
+
+.gallery-app {
+    width: min(1180px, calc(100vw - 52px));
+    min-height: 620px;
+    border-radius: 30px;
+    border: 1px solid var(--line);
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 30px 90px var(--shadow);
+    padding: 22px 36px;
+}
+
+.content {
+    min-height: 500px;
+    display: grid;
+    grid-template-columns: minmax(560px, 1.25fr) minmax(330px, 0.75fr);
+    align-items: center;
+    gap: 28px;
+    padding: 30px 0 12px;
+}
+
+.photo-panel {
+    min-height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.photo-frame {
+    width: min(560px, 100%);
+    height: 420px;
+    border-radius: 26px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    position: relative;
+    overflow: hidden;
+    padding: 10px;
+}
+
+.photo-frame img {
+    position: absolute;
+    inset: 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+    object-fit: cover;
+    border-radius: 18px;
+    opacity: 0;
+    transition: opacity 680ms ease;
+}
+
+.photo-frame img.is-active {
+    opacity: 1;
+    z-index: 2;
+}
+
+.photo-shadow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 104px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+    z-index: 3;
+    pointer-events: none;
+}
+
+.photo-meta {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 16px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.photo-name {
+    font-family: var(--font-poem);
+    font-size: 1.8rem;
+    color: var(--soft);
+}
+
+.photo-counter {
+    color: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+}
+
+.story-panel h1 {
+    margin: 16px 0 12px;
+    font-family: var(--font-poem);
+    font-size: clamp(2.2rem, 4.5vw, 4rem);
+    font-weight: 500;
+}
+
+.story-text {
+    color: var(--muted);
+    line-height: 1.9;
+    margin: 16px 0 22px;
+    min-height: 76px;
+}
+
+.memory-board {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.memory-board-title {
+    color: var(--soft);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.memory-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+.memory-list li {
+    display: flex;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 8px;
+}
+
+.memory-date {
+    color: var(--gold);
+    min-width: 72px;
+    font-weight: 700;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.actions button,
+.inside-upload {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.inside-upload {
+    width: auto;
+    min-width: 150px;
+    border-radius: 20px;
+    padding: 0 18px;
+    gap: 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.inside-upload:hover,
+.actions button:hover {
+    background: rgba(246, 197, 106, 0.16);
+    border-color: var(--gold);
+}
+
+.status-text {
+    color: var(--muted);
+    font-size: 0.84rem;
+    min-height: 1.4em;
+    margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+    .content { grid-template-columns: 1fr; }
+    .photo-panel,
+    .photo-frame { height: 380px; }
+}
