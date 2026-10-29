@@ -1,9 +1,9 @@
 /.cursor
 /50x.html
 /index.html
-/snow.html
-/www.html
-/gallery.html
+snow.html
+www.html
+gallery.html
 __pycache__/
 *.pyc
 *.pyo
