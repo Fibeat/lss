@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colored gemstones</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=20260925h">
+    <link rel="stylesheet" href="/assets/css/gems.css?v=20261009e">
+</head>
+<body class="gems-page">
+    <section class="gems-app">
+        <header class="topbar">
+            <button class="brand" type="button">
+                <i class="fas fa-sparkles"></i>
+                <span>Stories</span>
+            </button>
+            <nav class="nav">
+                <a href="/www.html">Home</a>
+                <a href="/gallery.html">Gallery</a>
+                <a href="/snow.html">Snow</a>
+                <a href="/memories.html">Memories</a>
+                <a href="/gems.html" class="nav-button">Colored gemstones</a>
+            </nav>
+        </header>
+        <main class="content">
+            <div class="grid-head">
+                <h1>Caibao</h1>
+                <label class="inside-upload">
+                    <i class="fas fa-upload"></i>
+                    Upload
+                    <input type="file" id="imageUpload" accept="image/*" multiple>
+                </label>
+            </div>
+            <div class="photo-grid" id="photoGrid"></div>
+            <p class="status-text" id="statusText"></p>
+        </main>
+    </section>
+    <div class="confirm-mask" id="confirmMask" hidden>
+        <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+            <h3 id="confirmTitle">确定删除这张照片？</h3>
+            <p>只会删掉这一张，其他格子里的照片不受影响。</p>
+            <div class="confirm-actions">
+                <button type="button" id="confirmCancel">取消</button>
+                <button type="button" class="confirm-danger" id="confirmOk">确定删除</button>
+            </div>
+        </div>
+    </div>
+    <script src="/assets/js/common.js?v=20260925g"></script>
+    <script src="/assets/js/gems.js?v=20261009e"></script>
+</body>
+</html>
