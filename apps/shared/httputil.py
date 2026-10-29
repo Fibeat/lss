@@ -3,8 +3,27 @@ import uuid
 from email import message_from_bytes
 from pathlib import Path
 
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 ALLOWED_EXT = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'}
+
+
+def read_json_body(handler, max_bytes=200000):
+    try:
+        length = int(handler.headers.get('Content-Length', '0') or 0)
+    except ValueError:
+        return None, 'Invalid content length'
+    if length <= 0:
+        return {}, None
+    if length > max_bytes:
+        return None, '内容过长'
+    raw = handler.rfile.read(length)
+    try:
+        data = json.loads(raw.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, 'JSON 无效'
+    if not isinstance(data, dict):
+        return None, '需要对象格式'
+    return data, None
 
 
 def send_json(handler, status, payload):
@@ -28,7 +47,7 @@ def read_multipart_files(handler):
     if length <= 0:
         return None, 'Empty body'
     if length > MAX_UPLOAD_BYTES:
-        return None, 'File too large'
+        return None, '一次上传不能超过 50MB，请分批上传'
     body = handler.rfile.read(length)
     header = ('Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n' % content_type).encode('utf-8')
     msg = message_from_bytes(header + body)

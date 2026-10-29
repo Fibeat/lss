@@ -57,6 +57,11 @@ a {
     letter-spacing: 2px;
     color: var(--soft);
     text-decoration: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
+    cursor: default;
 }
 
 .brand i {

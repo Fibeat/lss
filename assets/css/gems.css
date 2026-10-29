@@ -1,0 +1,222 @@
+body.gems-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px;
+    background-color: var(--page-bg);
+    background-image:
+        url("/assets/img/paw-pattern.svg"),
+        radial-gradient(circle at 70% 12%, rgba(247, 184, 78, 0.14), transparent 16%),
+        radial-gradient(circle at 18% 78%, rgba(26, 103, 132, 0.35), transparent 22%),
+        linear-gradient(120deg, var(--page-bg), var(--page-bg-soft) 58%, #03111b);
+    background-size: 160px 160px, auto, auto, auto;
+    background-position: 24px 24px, center, center, center;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+}
+
+.gems-app {
+    position: relative;
+    z-index: 1;
+    width: min(1180px, calc(100vw - 52px));
+    min-height: 620px;
+    border-radius: 30px;
+    border: 1px solid var(--line);
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 30px 90px var(--shadow);
+    padding: 22px 36px;
+    display: flex;
+    flex-direction: column;
+}
+
+.gems-app .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 22px;
+}
+
+.grid-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.grid-head h1 {
+    margin: 0;
+    font-family: var(--font-poem);
+    font-size: clamp(2.2rem, 4vw, 3.2rem);
+    font-weight: 500;
+    color: var(--soft);
+}
+
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    width: min(820px, 100%);
+    margin: 0 auto;
+}
+
+.grid-cell {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: rgba(7, 21, 34, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.grid-cell img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+.grid-cell.is-empty::after {
+    content: "🐾";
+    font-size: 1.2rem;
+    opacity: 0.35;
+}
+
+.cell-delete {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(7, 16, 24, 0.72);
+    color: #f7efe2;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.grid-cell:hover .cell-delete,
+.cell-delete:focus {
+    opacity: 1;
+}
+
+.cell-delete:hover {
+    background: #9a3b2f;
+}
+
+.confirm-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(7, 16, 24, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.confirm-mask[hidden] {
+    display: none;
+}
+
+.confirm-box {
+    width: min(420px, 100%);
+    background: #f7efe2;
+    color: #3a2a18;
+    border-radius: 16px;
+    padding: 22px 20px 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.confirm-box h3 {
+    margin: 0 0 10px;
+    font-family: var(--font-poem);
+    font-size: 1.4rem;
+    font-weight: 500;
+}
+
+.confirm-box p {
+    margin: 0 0 18px;
+    line-height: 1.7;
+    color: #5c4630;
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.confirm-actions button {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(58, 42, 24, 0.25);
+    background: transparent;
+    color: #3a2a18;
+    cursor: pointer;
+}
+
+.confirm-danger {
+    background: #3a2a18 !important;
+    color: #f7efe2 !important;
+    border-color: #3a2a18 !important;
+}
+
+.inside-upload {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    min-width: 88px;
+    height: 44px;
+    border-radius: 20px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.inside-upload input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+}
+
+.inside-upload:hover {
+    background: rgba(247, 184, 78, 0.16);
+    border-color: var(--gold);
+}
+
+.status-text {
+    color: var(--muted);
+    font-size: 0.8rem;
+    min-height: 1.2em;
+    margin: 0;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .photo-grid { gap: 8px; }
+    .grid-cell { border-radius: 12px; }
+    .cell-delete { opacity: 1; }
+}

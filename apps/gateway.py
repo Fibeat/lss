@@ -10,6 +10,9 @@ sys.path.insert(0, str(APPS_ROOT))
 
 from gallery import service as gallery
 from snow import service as snow
+from stars import service as stars
+from gems import service as gems
+from home import service as home
 from shared.httputil import send_json
 
 HOST = '172.17.0.1'
@@ -19,8 +22,21 @@ ROUTES = {
     ('GET', '/api/health'): lambda h: send_json(h, 200, {'ok': True}),
     ('GET', '/api/gallery/photos'): gallery.handle_photos,
     ('POST', '/api/gallery/upload'): gallery.handle_upload,
+    ('POST', '/api/gallery/photos/delete'): gallery.handle_photo_delete,
+    ('POST', '/api/gallery/photos/restore'): gallery.handle_photo_restore,
+    ('GET', '/api/gallery/photos/archive'): gallery.handle_photos_archive,
+    ('GET', '/api/gallery/photos/backup'): gallery.handle_photo_backup,
+    ('GET', '/api/gallery/notes'): gallery.handle_notes_get,
+    ('GET', '/api/gallery/notes/archive'): gallery.handle_notes_archive,
+    ('POST', '/api/gallery/notes'): gallery.handle_notes_post,
     ('GET', '/api/snow/background'): snow.handle_background,
     ('POST', '/api/snow/upload'): snow.handle_upload,
+    ('GET', '/api/stars/field'): stars.handle_field,
+    ('GET', '/api/gems/photos'): gems.handle_photos,
+    ('POST', '/api/gems/upload'): gems.handle_upload,
+    ('POST', '/api/gems/delete'): gems.handle_delete,
+    ('GET', '/api/home/moon'): home.handle_moon,
+    ('POST', '/api/home/moon'): home.handle_upload,
     # 兼容旧前端路径
     ('GET', '/photos'): gallery.handle_photos,
     ('POST', '/upload'): gallery.handle_upload,

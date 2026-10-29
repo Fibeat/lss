@@ -85,9 +85,65 @@ nextBtn.addEventListener('click', () => {
     startAuto();
 });
 
+const moonPerson = document.getElementById('moonPerson');
+const skyPerson = document.getElementById('skyPerson');
+const moonUpload = document.getElementById('moonUpload');
+const DEFAULT_MOON_PHOTO = '/uploads/gallery/63a402ff-50e4-48b8-ba3b-ff0087fb8d56.jpg';
+const MOON_STORE = 'huayue-moon-photo';
+
+function setMoonPhoto(src) {
+    if (!src) return;
+    if (moonPerson) moonPerson.src = src;
+    if (skyPerson) skyPerson.src = src;
+}
+
+async function loadMoonPhoto() {
+    try {
+        const response = await fetch('/api/home/moon');
+        if (response.ok) {
+            const photo = await response.json();
+            if (photo && photo.src) {
+                setMoonPhoto(photo.src);
+                return;
+            }
+        }
+    } catch (e) {}
+    const local = localStorage.getItem(MOON_STORE);
+    setMoonPhoto(local || DEFAULT_MOON_PHOTO);
+}
+
+if (moonUpload) {
+    moonUpload.addEventListener('change', async function () {
+        const file = (moonUpload.files || [])[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        const formData = new FormData();
+        formData.append('photo', file);
+        let done = false;
+        try {
+            const response = await fetch('/api/home/moon', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (response.ok && result.success) {
+                await loadMoonPhoto();
+                done = true;
+                if (window.showToast) showToast('已放到月亮上');
+            }
+        } catch (e) {}
+        if (!done) {
+            const reader = new FileReader();
+            reader.onload = function () {
+                localStorage.setItem(MOON_STORE, reader.result);
+                setMoonPhoto(reader.result);
+                if (window.showToast) showToast('已放到月亮上');
+            };
+            reader.readAsDataURL(file);
+        }
+        moonUpload.value = '';
+    });
+}
+
 async function init() {
     try {
-        const response = await fetch('/assets/data/scenes.json');
+        const response = await fetch('/assets/data/scenes.json?v=20261008a');
         if (response.ok) {
             const data = await response.json();
             if (Array.isArray(data) && data.length) scenes = data;
@@ -98,6 +154,7 @@ async function init() {
     buildDots();
     renderScene(0);
     startAuto();
+    loadMoonPhoto();
 }
 
 init();

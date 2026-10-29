@@ -55,6 +55,9 @@ function applyBackground(src) {
     if (!src) return;
     document.body.style.backgroundImage =
         "linear-gradient(120deg, rgba(2,35,50,0.55), rgba(12,67,92,0.28)), url('" + src + "')";
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundRepeat = 'no-repeat';
 }
 
 async function loadBackgroundFromServer() {

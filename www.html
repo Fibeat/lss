@@ -3,23 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>花月故事 · 首页</title>
+    <title>首页</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="/assets/css/common.css">
-    <link rel="stylesheet" href="/assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261008a">
+    <link rel="stylesheet" href="/assets/css/home.css?v=20261008a">
 </head>
 <body>
+    <img class="home-sky" src="/assets/img/change-moon.svg?v=20260925c" alt="">
+    <div class="sky-moon-wrap" aria-hidden="true">
+        <div class="sky-moon"></div>
+        <img id="skyPerson" class="sky-person" alt="">
+    </div>
     <section class="app">
         <header class="topbar">
-            <a class="brand" href="/www.html">
+            <button class="brand" type="button">
                 <i class="fas fa-sparkles"></i>
-                <span>花月故事</span>
-            </a>
+                <span>Stories</span>
+            </button>
             <nav class="nav">
-                <a href="/www.html">首页</a>
-                <a href="/gallery.html">我们的相册</a>
-                <a href="/snow.html">雪景</a>
-                <a href="/www.html#scenes" class="nav-button">一起赏月</a>
+                <a href="/www.html">Home</a>
+                <a href="/gallery.html">Gallery</a>
+                <a href="/snow.html">Snow</a>
+                <a href="/memories.html">Memories</a>
+                <a href="/gems.html" class="nav-button">Colored gemstones</a>
             </nav>
         </header>
 
@@ -46,16 +52,26 @@
                 </div>
             </section>
             <section class="right-panel">
-                <div class="scene-card" id="sceneCard">
-                    <div class="moon"><i class="fas fa-moon moon-icon"></i></div>
-                    <div class="scene-ornament" id="sceneIcon">✦ ☼ ✧</div>
-                    <div class="scene-name" id="sceneName">花好月圆</div>
-                    <div class="scene-date" id="sceneDateTxt">中秋佳节</div>
-                </div>
+                <figure class="scene-card" id="sceneCard">
+                    <div class="moon-stage">
+                        <div class="moon-disk"></div>
+                        <img id="moonPerson" class="moon-person" alt="倚月">
+                    </div>
+                    <label class="moon-upload">
+                        <i class="fas fa-image"></i>
+                        放到月亮上
+                        <input type="file" id="moonUpload" accept="image/*">
+                    </label>
+                    <figcaption>
+                        <div class="scene-ornament" id="sceneIcon">✦ 月上人倚 ✧</div>
+                        <div class="scene-name" id="sceneName">花好月圆</div>
+                        <div class="scene-date" id="sceneDateTxt">中秋佳节</div>
+                    </figcaption>
+                </figure>
             </section>
         </main>
     </section>
-    <script src="/assets/js/common.js"></script>
-    <script src="/assets/js/home.js"></script>
+    <script src="/assets/js/common.js?v=20261008a"></script>
+    <script src="/assets/js/home.js?v=20261008a"></script>
 </body>
 </html>
