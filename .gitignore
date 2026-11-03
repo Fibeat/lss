@@ -1,12 +1,18 @@
+# 本地/工具目录
 /.cursor
-/50x.html
-/index.html
-snow.html
-www.html
-gallery.html
-memories.html
+
+# 部署页（与源页面重复，不纳入版本管理）
+/site/50x.html
+/site/snow.html
+/site/www.html
+/site/gallery.html
+/site/memories.html
+
+# Python 缓存
 __pycache__/
 *.pyc
 *.pyo
+
+# 运行时数据
 uploads/
 apps/gallery/data/
