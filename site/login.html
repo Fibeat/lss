@@ -96,6 +96,22 @@
             filter: grayscale(.35);
         }
 
+        .login-switch {
+            margin: 16px 0 0;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .login-switch a {
+            color: var(--muted);
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+
+        .login-switch a:hover {
+            color: var(--gold);
+        }
+
         .login-error {
             min-height: 20px;
             margin: 0 0 12px;
@@ -114,16 +130,57 @@
         <input id="username" name="username" type="text" autocomplete="username" required>
         <label for="password">密码</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <div id="inviteField" hidden>
+            <label for="invite">邀请码</label>
+            <input id="invite" name="invite" type="text" autocomplete="off" placeholder="向站长索取">
+        </div>
         <button type="submit" id="loginButton">登 录</button>
+        <p class="login-switch"><a href="#" id="switchMode">有邀请码？注册新账号</a></p>
     </form>
     <script>
         (function () {
-            const form = document.getElementById('loginForm');
-            const errorBox = document.getElementById('loginError');
-            const button = document.getElementById('loginButton');
-            const params = new URLSearchParams(location.search);
-            const next = params.get('next') || '/';
-            const safeNext = next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : '/';
+            var form = document.getElementById('loginForm');
+            var errorBox = document.getElementById('loginError');
+            var button = document.getElementById('loginButton');
+            var inviteField = document.getElementById('inviteField');
+            var inviteInput = document.getElementById('invite');
+            var switchLink = document.getElementById('switchMode');
+            var passwordInput = document.getElementById('password');
+            var mode = 'login';
+
+            var params = new URLSearchParams(location.search);
+            var next = params.get('next') || '/';
+            var safeNext = next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : '/';
+
+            function applyMode() {
+                if (mode === 'register') {
+                    inviteField.hidden = false;
+                    inviteInput.required = true;
+                    passwordInput.autocomplete = 'new-password';
+                    button.textContent = '注 册';
+                    switchLink.textContent = '已有账号？返回登录';
+                } else {
+                    inviteField.hidden = true;
+                    inviteInput.required = false;
+                    passwordInput.autocomplete = 'current-password';
+                    button.textContent = '登 录';
+                    switchLink.textContent = '有邀请码？注册新账号';
+                }
+                errorBox.textContent = '';
+            }
+
+            function idleText() {
+                return mode === 'register' ? '注 册' : '登 录';
+            }
+
+            if (params.get('mode') === 'register') mode = 'register';
+            applyMode();
+
+            switchLink.addEventListener('click', function (event) {
+                event.preventDefault();
+                mode = mode === 'register' ? 'login' : 'register';
+                applyMode();
+            });
 
             fetch('/api/auth/me', { credentials: 'same-origin' }).then(function (response) {
                 if (response.ok) location.replace(safeNext);
@@ -133,15 +190,19 @@
                 event.preventDefault();
                 errorBox.textContent = '';
                 button.disabled = true;
-                button.textContent = '登录中…';
-                fetch('/api/auth/login', {
+                button.textContent = mode === 'register' ? '注册中…' : '登录中…';
+
+                var payload = {
+                    username: document.getElementById('username').value.trim(),
+                    password: passwordInput.value
+                };
+                if (mode === 'register') payload.invite = inviteInput.value.trim();
+
+                fetch(mode === 'register' ? '/api/auth/register' : '/api/auth/login', {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        username: document.getElementById('username').value.trim(),
-                        password: document.getElementById('password').value
-                    })
+                    body: JSON.stringify(payload)
                 }).then(function (response) {
                     return response.json().catch(function () { return {}; }).then(function (data) {
                         return { ok: response.ok, status: response.status, data: data };
@@ -151,13 +212,13 @@
                         location.replace(safeNext);
                         return;
                     }
-                    errorBox.textContent = result.data.message || '登录失败，请重试';
+                    errorBox.textContent = result.data.message || (mode === 'register' ? '注册失败，请重试' : '登录失败，请重试');
                     button.disabled = false;
-                    button.textContent = '登 录';
+                    button.textContent = idleText();
                 }).catch(function () {
                     errorBox.textContent = '网络异常，请稍后再试';
                     button.disabled = false;
-                    button.textContent = '登 录';
+                    button.textContent = idleText();
                 });
             });
         })();

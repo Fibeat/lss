@@ -25,6 +25,7 @@ AUTH_MODE = os.getenv('AUTH_MODE', 'off').strip().lower()
 PUBLIC_ROUTES = {
     ('GET', '/api/health'),
     ('POST', '/api/auth/login'),
+    ('POST', '/api/auth/register'),
     ('POST', '/api/auth/logout'),
     ('GET', '/api/auth/me'),
     ('GET', '/api/auth/check'),
@@ -33,6 +34,7 @@ PUBLIC_ROUTES = {
 ROUTES = {
     ('GET', '/api/health'): lambda h: send_json(h, 200, {'ok': True}),
     ('POST', '/api/auth/login'): accounts.handle_login,
+    ('POST', '/api/auth/register'): accounts.handle_register,
     ('POST', '/api/auth/logout'): accounts.handle_logout,
     ('GET', '/api/auth/me'): accounts.handle_me,
     ('GET', '/api/auth/check'): accounts.handle_check,

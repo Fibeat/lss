@@ -137,3 +137,32 @@ def expired_cookie():
     if COOKIE_SECURE:
         parts.append('Secure')
     return '; '.join(parts)
+
+def create_user(username, password, role='member'):
+    """建号；返回 (user, None) 或 (None, 原因)。用户名重复返回 'exists'。"""
+    try:
+        with db.cursor() as cur:
+            cur.execute('SELECT id FROM app_user WHERE username = %s', (username,))
+            if cur.fetchone():
+                return None, 'exists'
+            cur.execute(
+                'INSERT INTO app_user (username, password_hash, role, status)'
+                ' VALUES (%s, %s, %s, %s)',
+                (username, hash_password(password), role, 'active'),
+            )
+            cur.execute(
+                'SELECT id, username, role FROM app_user WHERE username = %s',
+                (username,),
+            )
+            row = cur.fetchone()
+    except Exception as exc:
+        if 'uplicate' in str(exc):
+            return None, 'exists'
+        raise
+    if not row:
+        return None, 'error'
+    return {
+        'id': int(row['id']),
+        'username': row['username'],
+        'role': row.get('role') or role,
+    }, None
