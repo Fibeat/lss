@@ -363,3 +363,194 @@ def handle_notes_post(handler):
         'notes': _note_items(uid),
         'archive': _archive_items(uid),
     })
+
+
+# ---------- 单图页面：snow / home（每个账号一张背景） ----------
+
+SINGLE_APP_TITLES = {'snow': '雪', 'home': '月亮'}
+
+
+def _app_dir(app, uid):
+    return ROOT / 'uploads' / app / ('u%d' % uid)
+
+
+def _app_prefix(app, uid):
+    return '/uploads/%s/u%d' % (app, uid)
+
+
+def _single_image(uid, app):
+    with db.cursor() as cur:
+        cur.execute(
+            'SELECT filename, url FROM personal_photo '
+            'WHERE owner_id = %s AND app = %s AND deleted_at IS NULL '
+            'ORDER BY sort_order, id LIMIT 1',
+            (uid, app),
+        )
+        row = cur.fetchone() or {}
+    src = str(row.get('url') or '')
+    if not src:
+        return {}
+    return {'name': str(row.get('filename') or ''), 'src': src, 'url': src}
+
+
+def _handle_single_get(handler, app):
+    uid = _target_uid(handler)
+    if uid <= 0:
+        send_json(handler, 401, {'success': False, 'message': '请先登录'})
+        return
+    try:
+        payload = _single_image(uid, app)
+    except Exception:
+        send_json(handler, 500, {'success': False, 'message': '读取背景失败'})
+        return
+    send_json(handler, 200, payload)
+
+
+def _handle_single_upload(handler, app):
+    uid = _target_uid(handler)
+    if uid <= 0:
+        send_json(handler, 401, {'success': False, 'message': '请先登录'})
+        return
+    files, error = read_multipart_files(handler)
+    if error:
+        send_json(handler, 400, {'success': False, 'message': error})
+        return
+    if not files:
+        send_json(handler, 400, {'success': False, 'message': '没有收到文件'})
+        return
+    saved = save_image_files(files, _app_dir(app, uid), _app_prefix(app, uid))
+    if not saved:
+        send_json(handler, 400, {'success': False, 'message': '只支持 jpg/png/gif/webp/bmp'})
+        return
+    item = saved[0]
+    path = Path(item['saved'])
+    data = path.read_bytes()
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                'UPDATE personal_photo SET deleted_at = NOW() '
+                'WHERE owner_id = %s AND app = %s AND deleted_at IS NULL',
+                (uid, app),
+            )
+            cur.execute(
+                'INSERT INTO personal_photo (owner_id, app, filename, rel_path, url, title, caption, '
+                'sort_order, mime, size_bytes, sha256) '
+                'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                (uid, app, path.name, 'uploads/%s/u%d/%s' % (app, uid, path.name),
+                 item['src'], SINGLE_APP_TITLES.get(app, ''), '', 10, '', len(data),
+                 hashlib.sha256(data).hexdigest()),
+            )
+    except Exception:
+        send_json(handler, 500, {'success': False, 'message': '上传成功但登记失败'})
+        return
+    send_json(handler, 200, {'success': True, 'saved': 1})
+
+
+def handle_snow_background(handler):
+    _handle_single_get(handler, 'snow')
+
+
+def handle_snow_upload(handler):
+    _handle_single_upload(handler, 'snow')
+
+
+def handle_home_moon(handler):
+    _handle_single_get(handler, 'home')
+
+
+def handle_home_upload(handler):
+    _handle_single_upload(handler, 'home')
+
+
+# ---------- 彩宝：每个账号一组图 ----------
+
+def _gems_items(uid):
+    with db.cursor() as cur:
+        cur.execute(
+            'SELECT filename, url FROM personal_photo '
+            'WHERE owner_id = %s AND app = %s AND deleted_at IS NULL '
+            'ORDER BY sort_order, id',
+            (uid, 'gems'),
+        )
+        rows = cur.fetchall()
+    return [{'name': str(row.get('filename') or ''), 'src': str(row.get('url') or '')} for row in rows]
+
+
+def handle_gems_photos(handler):
+    uid = _target_uid(handler)
+    if uid <= 0:
+        send_json(handler, 401, {'success': False, 'message': '请先登录'})
+        return
+    try:
+        items = _gems_items(uid)
+    except Exception:
+        send_json(handler, 500, {'success': False, 'message': '读取彩宝失败'})
+        return
+    send_json(handler, 200, items)
+
+
+def handle_gems_upload(handler):
+    uid = _target_uid(handler)
+    if uid <= 0:
+        send_json(handler, 401, {'success': False, 'message': '请先登录'})
+        return
+    files, error = read_multipart_files(handler)
+    if error:
+        send_json(handler, 400, {'success': False, 'message': error})
+        return
+    if not files:
+        send_json(handler, 400, {'success': False, 'message': '没有收到文件'})
+        return
+    saved = save_image_files(files, _app_dir('gems', uid), _app_prefix('gems', uid))
+    if not saved:
+        send_json(handler, 400, {'success': False, 'message': '只支持 jpg/png/gif/webp/bmp'})
+        return
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                'SELECT COALESCE(MAX(sort_order), 0) AS m FROM personal_photo '
+                'WHERE owner_id = %s AND app = %s',
+                (uid, 'gems'),
+            )
+            order = int((cur.fetchone() or {}).get('m') or 0)
+            for item in saved:
+                path = Path(item['saved'])
+                data = path.read_bytes()
+                order += 10
+                cur.execute(
+                    'INSERT INTO personal_photo (owner_id, app, filename, rel_path, url, title, caption, '
+                    'sort_order, mime, size_bytes, sha256) '
+                    'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                    (uid, 'gems', path.name, 'uploads/gems/u%d/%s' % (uid, path.name),
+                     item['src'], '彩宝', '', order, '', len(data), hashlib.sha256(data).hexdigest()),
+                )
+    except Exception:
+        send_json(handler, 500, {'success': False, 'message': '上传成功但登记失败'})
+        return
+    send_json(handler, 200, {'success': True, 'saved': len(saved)})
+
+
+def handle_gems_delete(handler):
+    uid = _target_uid(handler)
+    if uid <= 0:
+        send_json(handler, 401, {'success': False, 'message': '请先登录'})
+        return
+    payload, error = read_json_body(handler)
+    if error:
+        send_json(handler, 400, {'success': False, 'message': error})
+        return
+    filename = _safe_name(payload.get('file'))
+    if not filename:
+        send_json(handler, 400, {'success': False, 'message': '参数不对'})
+        return
+    with db.cursor() as cur:
+        cur.execute(
+            'UPDATE personal_photo SET deleted_at = NOW() '
+            'WHERE owner_id = %s AND app = %s AND filename = %s AND deleted_at IS NULL',
+            (uid, 'gems', filename),
+        )
+        changed = cur.rowcount
+    if not changed:
+        send_json(handler, 404, {'success': False, 'message': '没有这张图'})
+        return
+    send_json(handler, 200, {'success': True})

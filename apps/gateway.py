@@ -70,6 +70,13 @@ PERSONAL_ROUTES = {
     ('GET', '/api/gallery/notes'): personal.handle_notes_get,
     ('GET', '/api/gallery/notes/archive'): personal.handle_notes_archive,
     ('POST', '/api/gallery/notes'): personal.handle_notes_post,
+    ('GET', '/api/snow/background'): personal.handle_snow_background,
+    ('POST', '/api/snow/upload'): personal.handle_snow_upload,
+    ('GET', '/api/home/moon'): personal.handle_home_moon,
+    ('POST', '/api/home/moon'): personal.handle_home_upload,
+    ('GET', '/api/gems/photos'): personal.handle_gems_photos,
+    ('POST', '/api/gems/upload'): personal.handle_gems_upload,
+    ('POST', '/api/gems/delete'): personal.handle_gems_delete,
 }
 
 
