@@ -96,17 +96,40 @@ window.showToast = function (message) {
     }
 })();
 
-/* ---- 访客横幅（LSS_GUEST 时插入页面顶部） ---- */
+/* ---- 访客版：member 账号看到独立的「私人空间」整页 ---- */
 (function () {
+    if (!window.LSS_GUEST) return;
+    if (/\/login\.html?$/.test(location.pathname)) return;
+
     function mount() {
-        if (!window.LSS_GUEST) return;
-        if (document.querySelector('.guest-banner')) return;
-        var bar = document.createElement('div');
-        bar.className = 'guest-banner';
-        bar.innerHTML = '<span class="guest-banner-tag">访客浏览</span>' +
-            '这里只显示公开内容，完整内容仅主人账号可见';
-        document.body.insertBefore(bar, document.body.firstChild);
+        if (document.getElementById('guestScreen')) return;
+        Array.prototype.slice.call(document.body.children).forEach(function (el) {
+            if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK') return;
+            el.style.display = 'none';
+        });
+        var wrap = document.createElement('section');
+        wrap.id = 'guestScreen';
+        wrap.innerHTML =
+            '<div class="guest-card">' +
+            '<div class="guest-mark">&#10022;</div>' +
+            '<h1>私人空间</h1>' +
+            '<p>这里是 Lss 的相册与日记，只对主人账号开放。</p>' +
+            '<p class="guest-sub">当前账号：访客 · 只读</p>' +
+            '<a class="guest-link" href="/login.html">用主人账号登录</a>' +
+            '<a class="guest-link guest-link-quiet" href="#" id="guestLogout">退出</a>' +
+            '</div>';
+        document.body.appendChild(wrap);
+        var out = document.getElementById('guestLogout');
+        if (out) {
+            out.addEventListener('click', function (e) {
+                e.preventDefault();
+                fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+                    .then(function () { location.href = '/login.html'; })
+                    .catch(function () { location.href = '/login.html'; });
+            });
+        }
     }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', mount);
     } else {
