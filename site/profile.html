@@ -21,11 +21,28 @@
     color: var(--soft);
     font-family: "Noto Serif SC", "Songti SC", -apple-system, "Segoe UI", sans-serif;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 20px 80px; }
-  .back { display: inline-block; margin-bottom: 18px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 28px 20px 80px; }
+  .topbar {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 17px; letter-spacing: .12em; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; flex: 1 1 auto; }
+  .nav a { color: var(--soft); text-decoration: none; padding-bottom: 2px; border-bottom: 1px solid transparent; }
+  .nav a:hover, .nav a.active { color: var(--gold); border-color: var(--line); }
+  .user-chip { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .user-chip .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 600; color: #1a1408;
+    background: linear-gradient(135deg, #e6cf9a, #b79b64);
+  }
+  .user-chip .who { color: var(--soft); }
+  .user-chip a { color: var(--muted); text-decoration: none; }
+  .user-chip a:hover { color: var(--gold); }
+  .back { display: inline-block; margin-bottom: 16px; color: var(--muted); text-decoration: none; font-size: 14px; }
   .back:hover { color: var(--gold); }
   .head { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
-  .avatar {
+  .head .avatar {
     width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
     font-size: 26px; font-weight: 600; color: #1a1408;
     background: linear-gradient(135deg, #e6cf9a, #b79b64);
@@ -59,12 +76,26 @@
 </head>
 <body>
 <div class="wrap">
+  <header class="topbar">
+    <div class="brand">✦ Stories</div>
+    <nav class="nav">
+      <a href="/www.html">Home</a>
+      <a href="/gallery.html">Gallery</a>
+      <a href="/snow.html">Snow</a>
+      <a href="/memories.html">Memories</a>
+      <a href="/gems.html">Colored gemstones</a>
+      <a href="/admin.html">管理</a>
+    </nav>
+    <div class="user-chip" id="userChip"></div>
+  </header>
+
   <a class="back" href="/admin.html">‹ 返回账号列表</a>
   <div id="root"><p class="hint">加载中…</p></div>
 </div>
 <script>
 (function () {
   var root = document.getElementById('root');
+  var chip = document.getElementById('userChip');
   var params = new URLSearchParams(location.search);
   var uid = parseInt(params.get('user') || '0', 10);
 
@@ -75,6 +106,32 @@
     return node;
   }
 
+  function renderChip(user) {
+    chip.innerHTML = '';
+    chip.appendChild(el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase()));
+    chip.appendChild(el('span', 'who', user.username));
+    var out = el('a', '', '退出');
+    out.href = '#';
+    out.addEventListener('click', function (event) {
+      event.preventDefault();
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+        .then(function () { location.href = '/login.html'; })
+        .catch(function () { location.href = '/login.html'; });
+    });
+    chip.appendChild(out);
+  }
+
+  fetch('/api/auth/me', { credentials: 'same-origin' })
+    .then(function (response) {
+      if (response.status === 401) {
+        location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+        return null;
+      }
+      return response.ok ? response.json() : null;
+    })
+    .then(function (data) { if (data && data.user) renderChip(data.user); })
+    .catch(function () {});
+
   function linkSafe(user) {
     return user.role === 'member' ? '?user=' + user.uid : '';
   }
@@ -82,13 +139,12 @@
   function render(user) {
     var query = linkSafe(user);
     var head = el('div', 'head');
-    var avatar = el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase());
+    head.appendChild(el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase()));
     var box = el('div', '');
     var title = el('h1', '', user.username);
     title.appendChild(el('span', 'role', user.role));
     box.appendChild(title);
     box.appendChild(el('div', 'meta', 'UID ' + user.uid + ' · ' + (user.status || 'active')));
-    head.appendChild(avatar);
     head.appendChild(box);
 
     var info = el('section', 'panel');
@@ -172,7 +228,10 @@
 
   fetch('/api/admin/user?user=' + uid, { credentials: 'same-origin' })
     .then(function (response) {
-      if (response.status === 401) { location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search); return null; }
+      if (response.status === 401) {
+        location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+        return null;
+      }
       if (response.status === 403) { root.innerHTML = '<p class="hint err">只有管理员可以查看别人的信息。</p>'; return null; }
       if (!response.ok) throw new Error('load failed');
       return response.json();

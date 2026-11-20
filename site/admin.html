@@ -21,12 +21,26 @@
     color: var(--soft);
     font-family: "Noto Serif SC", "Songti SC", -apple-system, "Segoe UI", sans-serif;
   }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 80px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 80px; }
+  .topbar {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 17px; letter-spacing: .12em; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; flex: 1 1 auto; }
+  .nav a { color: var(--soft); text-decoration: none; padding-bottom: 2px; border-bottom: 1px solid transparent; }
+  .nav a:hover, .nav a.active { color: var(--gold); border-color: var(--line); }
+  .user-chip { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .user-chip .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 600; color: #1a1408;
+    background: linear-gradient(135deg, #e6cf9a, #b79b64);
+  }
+  .user-chip .who { color: var(--soft); }
+  .user-chip a { color: var(--muted); text-decoration: none; }
+  .user-chip a:hover { color: var(--gold); }
   h1 { margin: 0 0 6px; font-size: 26px; color: var(--gold); letter-spacing: .08em; }
   .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
-  nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 28px; font-size: 14px; }
-  nav a { color: var(--soft); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; }
-  nav a:hover { color: var(--gold); border-color: var(--line); }
   .list { display: grid; gap: 14px; }
   .card {
     display: flex; align-items: center; gap: 16px;
@@ -34,12 +48,12 @@
     background: var(--panel); cursor: pointer; transition: border-color .2s, transform .2s;
   }
   .card:hover { border-color: rgba(230, 207, 154, .55); transform: translateY(-1px); }
-  .avatar {
+  .card .avatar {
     width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%;
     display: grid; place-items: center; font-size: 18px; color: #1a1408;
     background: linear-gradient(135deg, #e6cf9a, #b79b64); font-weight: 600;
   }
-  .who { flex: 1 1 auto; min-width: 0; }
+  .who-box { flex: 1 1 auto; min-width: 0; }
   .name { color: var(--gold); font-size: 17px; margin-bottom: 4px; }
   .role { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-left: 8px; vertical-align: 2px; }
   .meta { font-size: 13px; color: var(--muted); }
@@ -52,75 +66,99 @@
 </head>
 <body>
 <div class="wrap">
+  <header class="topbar">
+    <div class="brand">✦ Stories</div>
+    <nav class="nav">
+      <a href="/www.html">Home</a>
+      <a href="/gallery.html">Gallery</a>
+      <a href="/snow.html">Snow</a>
+      <a href="/memories.html">Memories</a>
+      <a href="/gems.html">Colored gemstones</a>
+      <a href="/admin.html" class="active">管理</a>
+    </nav>
+    <div class="user-chip" id="userChip"></div>
+  </header>
+
   <h1>账号管理</h1>
   <p class="sub">这里列出所有账号。点进任意一个，可以看他的个人信息与内容，也可以替他上传、删除。</p>
-  <nav>
-    <a href="/">首页</a>
-    <a href="/gallery.html">我的相册</a>
-    <a href="/memories.html">我的日记</a>
-    <a href="/gems.html">我的彩宝</a>
-    <a href="/snow.html">雪景</a>
-    <a href="/admin.html">账号管理</a>
-  </nav>
   <main id="list" class="list"><p class="hint">加载中…</p></main>
 </div>
 <script>
 (function () {
   var list = document.getElementById('list');
+  var chip = document.getElementById('userChip');
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function toLogin() {
+    location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+  }
+
+  function renderChip(user) {
+    chip.innerHTML = '';
+    var avatar = el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase());
+    var who = el('span', 'who', user.username);
+    var out = el('a', '', '退出');
+    out.href = '#';
+    out.addEventListener('click', function (event) {
+      event.preventDefault();
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+        .then(function () { location.href = '/login.html'; })
+        .catch(function () { location.href = '/login.html'; });
+    });
+    chip.appendChild(avatar);
+    chip.appendChild(who);
+    chip.appendChild(out);
+  }
+
+  fetch('/api/auth/me', { credentials: 'same-origin' })
+    .then(function (response) {
+      if (response.status === 401) { toLogin(); return null; }
+      return response.ok ? response.json() : null;
+    })
+    .then(function (data) {
+      if (!data || !data.user) return;
+      renderChip(data.user);
+    })
+    .catch(function () {});
 
   function badge(text) {
-    var el = document.createElement('span');
-    el.className = 'badge';
-    el.textContent = text;
-    return el;
+    return el('span', 'badge', text);
   }
 
   function render(users) {
     list.innerHTML = '';
     if (!users.length) {
-      list.innerHTML = '<p class="hint">还没有账号。</p>';
+      list.appendChild(el('p', 'hint', '还没有账号。'));
       return;
     }
     users.forEach(function (user) {
-      var card = document.createElement('div');
-      card.className = 'card';
+      var card = el('div', 'card');
       card.setAttribute('role', 'link');
       card.tabIndex = 0;
 
-      var avatar = document.createElement('div');
-      avatar.className = 'avatar';
-      avatar.textContent = (user.username || '?').charAt(0).toUpperCase();
+      var avatar = el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase());
 
-      var who = document.createElement('div');
-      who.className = 'who';
-
-      var name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = user.username;
-      var role = document.createElement('span');
-      role.className = 'role';
-      role.textContent = user.role;
-      name.appendChild(role);
-
-      var meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = 'UID ' + user.uid + (user.last_login_at ? ' · 最近登录 ' + user.last_login_at : '');
-
-      var badges = document.createElement('div');
-      badges.className = 'badges';
+      var who = el('div', 'who-box');
+      var name = el('div', 'name', user.username);
+      name.appendChild(el('span', 'role', user.role));
+      var meta = el('div', 'meta', 'UID ' + user.uid + (user.last_login_at ? ' · 最近登录 ' + user.last_login_at : ''));
+      var badges = el('div', 'badges');
       badges.appendChild(badge('照片 ' + user.gallery));
       badges.appendChild(badge('日记 ' + user.notes));
       badges.appendChild(badge('彩宝 ' + user.gems));
       if (user.snow) badges.appendChild(badge('雪景 ' + user.snow));
       if (user.home) badges.appendChild(badge('月亮 ' + user.home));
-
       who.appendChild(name);
       who.appendChild(meta);
       who.appendChild(badges);
 
-      var arrow = document.createElement('div');
-      arrow.className = 'arrow';
-      arrow.textContent = '›';
+      var arrow = el('div', 'arrow', '›');
 
       card.appendChild(avatar);
       card.appendChild(who);
@@ -137,7 +175,7 @@
 
   fetch('/api/admin/users', { credentials: 'same-origin' })
     .then(function (response) {
-      if (response.status === 401) { location.href = '/login.html?next=' + encodeURIComponent('/admin.html'); return null; }
+      if (response.status === 401) { toLogin(); return null; }
       if (response.status === 403) { list.innerHTML = '<p class="hint err">只有管理员可以打开这个页面。</p>'; return null; }
       if (!response.ok) throw new Error('load failed');
       return response.json();
