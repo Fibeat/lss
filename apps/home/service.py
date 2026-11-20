@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from shared import access
 from shared import photodb
 from shared.httputil import list_images, read_multipart_files, save_image_files, send_json
 
@@ -9,12 +10,16 @@ URL_PREFIX = '/uploads/home'
 
 
 def handle_moon(handler):
+    if access.empty_object(handler):
+        return
     photos = list_images(UPLOAD_DIR, URL_PREFIX)
     payload = photos[0] if photos else {}
     send_json(handler, 200, payload)
 
 
 def handle_upload(handler):
+    if access.guard_write(handler):
+        return
     files, error = read_multipart_files(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})

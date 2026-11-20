@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 
+from shared import access
 from shared import photodb
 from shared.httputil import (
     ALLOWED_EXT,
@@ -70,10 +71,14 @@ def _ordered_photos():
 
 
 def handle_photos(handler):
+    if access.empty_photos(handler):
+        return
     send_json(handler, 200, _ordered_photos())
 
 
 def handle_upload(handler):
+    if access.guard_write(handler):
+        return
     files, error = read_multipart_files(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})
@@ -103,6 +108,8 @@ def handle_upload(handler):
 
 
 def handle_delete(handler):
+    if access.guard_write(handler):
+        return
     data, error = read_json_body(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})

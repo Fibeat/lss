@@ -78,6 +78,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
         if AUTH_MODE != 'off' and (method, path) not in PUBLIC_ROUTES:
             session = auth.session_from(self)
+            self.lss_session = session
             if session is None:
                 if AUTH_MODE == 'warn':
                     sys.stderr.write('auth-warn: %s %s\n' % (method, path))

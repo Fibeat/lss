@@ -19,6 +19,7 @@ from shared.httputil import (
     send_json,
 )
 
+from shared import access
 from shared import db
 
 ROOT = Path('/usr/local/nginx/html')
@@ -468,6 +469,9 @@ def _p7_note_remove(note_id):
 
 
 def handle_notes_get(handler):
+    if not access.is_full(handler):
+        send_json(handler, 200, [])
+        return
     notes = _notes_current()
     _notes_shadow(notes)
     if notes and not _read_archive():
@@ -476,10 +480,15 @@ def handle_notes_get(handler):
 
 
 def handle_notes_archive(handler):
+    if not access.is_full(handler):
+        send_json(handler, 200, [])
+        return
     send_json(handler, 200, _hidden_archive(_read_notes()))
 
 
 def handle_notes_post(handler):
+    if access.guard_write(handler):
+        return
     payload, error = read_json_body(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})
@@ -632,6 +641,9 @@ def _shadow_check(served):
 
 
 def handle_photos(handler):
+    if not access.is_full(handler):
+        send_json(handler, 200, [])
+        return
     _seed_photo_backups()
     if PHOTO_SOURCE == 'db':
         photos = _ordered_photos_db()
@@ -645,10 +657,16 @@ def handle_photos(handler):
 
 
 def handle_photos_archive(handler):
+    if not access.is_full(handler):
+        send_json(handler, 200, [])
+        return
     send_json(handler, 200, _hidden_photos())
 
 
 def handle_photo_backup(handler):
+    if not access.is_full(handler):
+        send_json(handler, 404, {'success': False, 'message': '没有这张照片'})
+        return
     query = parse_qs(urlparse(handler.path).query)
     filename = _safe_photo_name((query.get('file') or [''])[0])
     hidden = {item['file'] for item in _hidden_photos()}
@@ -784,6 +802,8 @@ def _p7_photos():
 
 
 def handle_photo_delete(handler):
+    if access.guard_write(handler):
+        return
     data, error = read_json_body(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})
@@ -830,6 +850,8 @@ def handle_photo_delete(handler):
 
 
 def handle_photo_restore(handler):
+    if access.guard_write(handler):
+        return
     data, error = read_json_body(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})
@@ -879,6 +901,8 @@ def handle_photo_restore(handler):
 
 
 def handle_upload(handler):
+    if access.guard_write(handler):
+        return
     files, error = read_multipart_files(handler)
     if error:
         send_json(handler, 400, {'success': False, 'message': error})
