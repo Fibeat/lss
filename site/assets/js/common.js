@@ -137,8 +137,15 @@ window.showToast = function (message) {
                 name.className = 'nav-user';
                 name.textContent = data.user.username;
 
-                chip.appendChild(avatar);
-                chip.appendChild(name);
+                const self = document.createElement('a');
+                self.className = 'nav-self';
+                self.href = data.user.role === 'owner'
+                    ? '/admin.html'
+                    : '/profile.html?user=' + encodeURIComponent(data.user.uid);
+                self.title = data.user.role === 'owner' ? '管理后台' : '我的个人信息';
+                self.appendChild(avatar);
+                self.appendChild(name);
+                chip.appendChild(self);
 
                 if (data.user.role === 'owner') {
                     const admin = document.createElement('a');

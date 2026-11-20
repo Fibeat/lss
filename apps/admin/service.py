@@ -21,10 +21,17 @@ def _role(handler):
     return str(_session(handler).get('role') or '')
 
 
-def _deny(handler):
-    """返回 True 表示已经写完 403。"""
-    if _role(handler) == 'owner':
+def _deny(handler, uid=None):
+    """返回 True 表示已经写完 403。owner 看全部，其他人只能看自己。"""
+    session = _session(handler)
+    role = str(session.get('role') or '')
+    if role == 'owner':
         return False
+    try:
+        if uid is not None and int(session.get('uid') or 0) == int(uid):
+            return False
+    except (TypeError, ValueError):
+        pass
     send_json(handler, 403, {'success': False, 'message': '只有管理员可以访问'})
     return True
 
@@ -96,8 +103,6 @@ def handle_users(handler):
 
 
 def handle_user(handler):
-    if _deny(handler):
-        return
     query = parse_qs(urlparse(handler.path).query)
     try:
         uid = int((query.get('user') or [''])[0])
@@ -105,6 +110,8 @@ def handle_user(handler):
         uid = 0
     if uid <= 0:
         send_json(handler, 400, {'success': False, 'message': '缺少 user 参数'})
+        return
+    if _deny(handler, uid):
         return
     try:
         with db.cursor() as cur:
