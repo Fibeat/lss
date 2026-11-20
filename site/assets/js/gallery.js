@@ -112,6 +112,22 @@ function setStatus(message) {
     if (statusText) statusText.textContent = message || '';
 }
 
+function showGuestState() {
+    var stage = document.querySelector('.photo-stage');
+    if (stage) stage.style.display = 'none';
+    if (photoName) photoName.textContent = '访客浏览';
+    if (galleryTitle) galleryTitle.textContent = '私人空间';
+    if (storyText) storyText.textContent = '这里的内容只对主人账号开放。';
+    if (storyDate) storyDate.textContent = '仅主人可见';
+    if (storyMood) storyMood.textContent = '访客模式';
+    if (photoCounter) photoCounter.textContent = '';
+    ['prevPhoto', 'nextPhoto', 'deletePhoto'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = true;
+    });
+    setStatus('当前为访客账号，只能浏览公开内容');
+}
+
 function applyPhotoMeta(item) {
     const storyName = item.name || '花月故事';
     photoName.textContent = storyName;
@@ -226,15 +242,21 @@ async function loadPhotosFromServer() {
                 };
             });
             setStatus('已从服务器载入 ' + photos.length + ' 张照片');
+        } else if (window.LSS_GUEST) {
+            photos = [];
         } else {
             photos = defaultScenes.slice();
             setStatus('还没有上传照片，先看看默认画面');
         }
     } catch (e) {
-        photos = defaultScenes.slice();
+        photos = window.LSS_GUEST ? [] : defaultScenes.slice();
         setStatus('相册服务暂不可用，已显示默认画面');
     }
     currentIndex = 0;
+    if (window.LSS_GUEST && !photos.length) {
+        showGuestState();
+        return;
+    }
     renderPhoto(currentIndex, true);
 }
 

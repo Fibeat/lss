@@ -16,7 +16,7 @@ function setStatus(message) {
 
 function readLocalPhotos() {
     try {
-        const saved = JSON.parse(localStorage.getItem(LOCAL_KEY));
+        const saved = window.LSS_GUEST ? null : JSON.parse(localStorage.getItem(LOCAL_KEY));
         return Array.isArray(saved) ? saved : [];
     } catch (e) {
         return [];

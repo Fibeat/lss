@@ -108,7 +108,7 @@ async function loadMoonPhoto() {
             }
         }
     } catch (e) {}
-    const local = localStorage.getItem(MOON_STORE);
+    const local = window.LSS_GUEST ? null : localStorage.getItem(MOON_STORE);
     setMoonPhoto(local || DEFAULT_MOON_PHOTO);
 }
 

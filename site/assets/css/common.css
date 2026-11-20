@@ -192,3 +192,39 @@ a {
     color: var(--soft);
     opacity: 1;
 }
+
+
+/* ---- 访客模式：隐藏所有写操作入口 ---- */
+html.is-guest #deletePhoto,
+html.is-guest .inside-upload,
+html.is-guest input[type="file"],
+html.is-guest .letter-form,
+html.is-guest .photo-actions {
+    display: none !important;
+}
+
+/* ---- 访客版（member）：横幅 + 占位 ---- */
+.guest-banner {
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    padding: 9px 14px;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: .04em;
+    color: #f3e2bd;
+    background: rgba(18, 22, 38, .94);
+    border-bottom: 1px solid rgba(243, 226, 189, .22);
+    backdrop-filter: blur(6px);
+}
+.guest-banner-tag {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #1b2033;
+    background: #f3e2bd;
+}
+html.is-guest .photo-stage { display: none !important; }
+html.is-guest .status-text { color: #d7c9a6; }

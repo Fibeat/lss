@@ -60,7 +60,10 @@ def handle_login(handler):
         handler,
         200,
         {'success': True, 'user': auth.public_user(user)},
-        headers=[('Set-Cookie', auth.cookie_header(token))],
+        headers=[
+            ('Set-Cookie', auth.cookie_header(token)),
+            ('Set-Cookie', auth.role_cookie_header((user or {}).get('role'))),
+        ],
     )
 
 
@@ -122,7 +125,10 @@ def handle_register(handler):
         handler,
         200,
         {'success': True, 'user': user},
-        headers=[('Set-Cookie', auth.cookie_header(token))],
+        headers=[
+            ('Set-Cookie', auth.cookie_header(token)),
+            ('Set-Cookie', auth.role_cookie_header((user or {}).get('role'))),
+        ],
     )
 
 
@@ -133,7 +139,10 @@ def handle_logout(handler):
         handler,
         200,
         {'success': True},
-        headers=[('Set-Cookie', auth.expired_cookie())],
+        headers=[
+            ('Set-Cookie', auth.expired_cookie()),
+            ('Set-Cookie', auth.expired_role_cookie()),
+        ],
     )
 
 
@@ -142,7 +151,12 @@ def handle_me(handler):
     if not session:
         send_json(handler, 401, {'success': False, 'message': '未登录', 'auth': True})
         return
-    send_json(handler, 200, {'success': True, 'user': session})
+    send_json(
+        handler,
+        200,
+        {'success': True, 'user': session},
+        headers=[('Set-Cookie', auth.role_cookie_header(session.get('role')))],
+    )
 
 
 def handle_check(handler):

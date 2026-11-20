@@ -166,3 +166,18 @@ def create_user(username, password, role='member'):
         'username': row['username'],
         'role': row.get('role') or role,
     }, None
+
+
+ROLE_COOKIE_NAME = 'lss_role'
+
+
+def role_cookie_header(role, max_age=None):
+    parts = ['%s=%s' % (ROLE_COOKIE_NAME, role or 'member'), 'Path=/', 'SameSite=Lax']
+    if COOKIE_SECURE:
+        parts.append('Secure')
+    parts.append('Max-Age=%d' % (SESSION_TTL if max_age is None else max_age))
+    return '; '.join(parts)
+
+
+def expired_role_cookie():
+    return role_cookie_header('', max_age=0)
