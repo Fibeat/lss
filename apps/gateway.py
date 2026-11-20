@@ -18,6 +18,7 @@ from accounts import service as accounts
 from shared import auth
 from shared.httputil import send_json
 from personal import service as personal
+from admin import service as admin
 
 HOST = '172.17.0.1'
 PORT = 8080
@@ -39,6 +40,8 @@ ROUTES = {
     ('POST', '/api/auth/logout'): accounts.handle_logout,
     ('GET', '/api/auth/me'): accounts.handle_me,
     ('GET', '/api/auth/check'): accounts.handle_check,
+    ('GET', '/api/admin/users'): admin.handle_users,
+    ('GET', '/api/admin/user'): admin.handle_user,
     ('GET', '/api/gallery/photos'): gallery.handle_photos,
     ('POST', '/api/gallery/upload'): gallery.handle_upload,
     ('POST', '/api/gallery/photos/delete'): gallery.handle_photo_delete,

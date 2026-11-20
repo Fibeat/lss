@@ -54,10 +54,61 @@ window.showToast = function (message) {
     window.__LSS_AUTH__ = true;
 
     const originalFetch = window.fetch ? window.fetch.bind(window) : null;
+
+    /* ---- 代管模式：owner 从 ?user=<uid> 进入时，把 user 透传给 /api/* ---- */
+    const viewUser = (function () {
+        try {
+            const uid = new URLSearchParams(location.search).get('user');
+            return uid && /^\d+$/.test(uid) ? uid : '';
+        } catch (e) { return ''; }
+    })();
+    const viewing = !!viewUser && window.LSS_ROLE === 'owner';
+
+    function withUser(input) {
+        if (!viewing || typeof input !== 'string') return input;
+        if (input.indexOf('/api/') !== 0) return input;
+        if (input.indexOf('/api/admin/') === 0 || input.indexOf('/api/auth/') === 0) return input;
+        if (/[?&]user=/.test(input)) return input;
+        return input + (input.indexOf('?') === -1 ? '?' : '&') + 'user=' + encodeURIComponent(viewUser);
+    }
+
+    function addViewBanner(name) {
+        if (!viewing || document.getElementById('lssViewBanner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'lssViewBanner';
+        bar.className = 'lss-view-banner';
+        const label = document.createElement('span');
+        label.textContent = '正在查看 ' + (name || ('UID ' + viewUser)) + ' 的内容，你的操作会写进他的账号';
+        const back = document.createElement('a');
+        back.href = '/admin.html';
+        back.textContent = '返回账号列表';
+        bar.appendChild(label);
+        bar.appendChild(back);
+        document.body.insertBefore(bar, document.body.firstChild);
+    }
+
+    if (viewing) {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { addViewBanner(null); });
+        } else {
+            addViewBanner(null);
+        }
+        originalFetch('/api/admin/user?user=' + encodeURIComponent(viewUser), { credentials: 'same-origin' })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (user) {
+                const bar = document.getElementById('lssViewBanner');
+                if (user && user.username && bar) {
+                    bar.firstChild.textContent = '正在查看 ' + user.username
+                        + ' 的内容，你的操作会写进他的账号';
+                }
+            })
+            .catch(function () {});
+    }
+
     if (originalFetch) {
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
-            return originalFetch(input, init).then(function (response) {
+            return originalFetch(withUser(input), init).then(function (response) {
                 if (response.status === 401 && url.indexOf('/api/auth/') === -1) {
                     const next = encodeURIComponent(location.pathname + location.search);
                     location.href = '/login.html?next=' + next;
@@ -85,6 +136,13 @@ window.showToast = function (message) {
                         .then(function () { location.href = '/login.html'; })
                         .catch(function () { location.href = '/login.html'; });
                 });
+                if (data.user.role === 'owner') {
+                    const admin = document.createElement('a');
+                    admin.href = '/admin.html';
+                    admin.className = 'nav-admin';
+                    admin.textContent = '管理';
+                    nav.insertBefore(admin, link);
+                }
                 nav.appendChild(link);
             })
             .catch(function () {});

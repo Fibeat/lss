@@ -196,3 +196,21 @@ a {
 
 /* ---- member 账号：与主人功能一致，写操作入口全部可见 ---- */
 html.is-member .note-empty { color: #8d8878; }
+
+/* ---- 代管模式横幅 ---- */
+.lss-view-banner {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 16px;
+    background: rgba(230, 207, 154, .95);
+    color: #241d0f;
+    font-size: 13px;
+    letter-spacing: .02em;
+}
+.lss-view-banner a { color: #241d0f; text-decoration: underline; }

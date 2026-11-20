@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSS · 个人信息</title>
+<style>
+  :root {
+    --bg: #0d1420;
+    --panel: rgba(20, 30, 46, .92);
+    --line: rgba(214, 190, 140, .22);
+    --gold: #e6cf9a;
+    --soft: #cbbfae;
+    --muted: #8d8578;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 0%, #16233a 0%, var(--bg) 55%);
+    color: var(--soft);
+    font-family: "Noto Serif SC", "Songti SC", -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 20px 80px; }
+  .back { display: inline-block; margin-bottom: 18px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--gold); }
+  .head { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .avatar {
+    width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 26px; font-weight: 600; color: #1a1408;
+    background: linear-gradient(135deg, #e6cf9a, #b79b64);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; color: var(--gold); letter-spacing: .06em; }
+  .role { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--muted); margin-left: 8px; vertical-align: 3px; }
+  .meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 20px 22px; margin-bottom: 18px; }
+  .panel h2 { margin: 0 0 14px; font-size: 15px; color: var(--gold); font-weight: 500; letter-spacing: .1em; }
+  .rows { display: grid; gap: 8px; font-size: 14px; }
+  .row { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px dashed rgba(214,190,140,.12); padding-bottom: 8px; }
+  .row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .row span:first-child { color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: center; }
+  .stat b { display: block; font-size: 22px; color: var(--gold); font-weight: 500; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .entry {
+    display: block; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+    color: var(--soft); text-decoration: none; text-align: center; transition: border-color .2s, color .2s;
+  }
+  .entry:hover { border-color: rgba(230,207,154,.55); color: var(--gold); }
+  .entry small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .notes { display: grid; gap: 12px; }
+  .note { border-left: 2px solid rgba(230,207,154,.35); padding-left: 12px; font-size: 14px; line-height: 1.8; }
+  .note em { display: block; color: var(--muted); font-size: 12px; font-style: normal; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: 14px; }
+  .err { color: #e08f8f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/admin.html">‹ 返回账号列表</a>
+  <div id="root"><p class="hint">加载中…</p></div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('root');
+  var params = new URLSearchParams(location.search);
+  var uid = parseInt(params.get('user') || '0', 10);
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function linkSafe(user) {
+    return user.role === 'member' ? '?user=' + user.uid : '';
+  }
+
+  function render(user) {
+    var query = linkSafe(user);
+    var head = el('div', 'head');
+    var avatar = el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase());
+    var box = el('div', '');
+    var title = el('h1', '', user.username);
+    title.appendChild(el('span', 'role', user.role));
+    box.appendChild(title);
+    box.appendChild(el('div', 'meta', 'UID ' + user.uid + ' · ' + (user.status || 'active')));
+    head.appendChild(avatar);
+    head.appendChild(box);
+
+    var info = el('section', 'panel');
+    info.appendChild(el('h2', '', '个人信息'));
+    var rows = el('div', 'rows');
+    [
+      ['用户名', user.username],
+      ['角色', user.role],
+      ['状态', user.status || 'active'],
+      ['注册时间', user.created_at || '—'],
+      ['最近登录', user.last_login_at || '—']
+    ].forEach(function (pair) {
+      var row = el('div', 'row');
+      row.appendChild(el('span', '', pair[0]));
+      row.appendChild(el('span', '', pair[1]));
+      rows.appendChild(row);
+    });
+    info.appendChild(rows);
+
+    var stats = el('section', 'panel');
+    stats.appendChild(el('h2', '', '内容统计'));
+    var grid = el('div', 'stats');
+    [
+      ['照片', user.gallery],
+      ['日记', user.notes],
+      ['彩宝', user.gems],
+      ['雪景', user.snow],
+      ['月亮', user.home]
+    ].forEach(function (pair) {
+      var stat = el('div', 'stat');
+      stat.appendChild(el('b', '', String(pair[1])));
+      stat.appendChild(el('span', '', pair[0]));
+      grid.appendChild(stat);
+    });
+    stats.appendChild(grid);
+
+    var entries = el('section', 'panel');
+    entries.appendChild(el('h2', '', '查看 / 管理他的内容'));
+    var list = el('div', 'entries');
+    [
+      ['相册', '/gallery.html' + query, user.gallery + ' 张'],
+      ['日记', '/memories.html' + query, user.notes + ' 条'],
+      ['彩宝', '/gems.html' + query, user.gems + ' 张'],
+      ['雪景', '/snow.html' + query, user.snow ? '已设置' : '未设置'],
+      ['月亮', '/?user=' + user.uid, user.home ? '已设置' : '默认']
+    ].forEach(function (item) {
+      var a = el('a', 'entry', item[0]);
+      a.href = item[1];
+      a.appendChild(el('small', '', item[2]));
+      list.appendChild(a);
+    });
+    entries.appendChild(list);
+
+    var notes = el('section', 'panel');
+    notes.appendChild(el('h2', '', '最近的日记'));
+    if (user.recent_notes && user.recent_notes.length) {
+      var box2 = el('div', 'notes');
+      user.recent_notes.forEach(function (note) {
+        var item = el('div', 'note');
+        item.appendChild(el('em', '', note.date || ''));
+        item.appendChild(document.createTextNode(note.text || ''));
+        box2.appendChild(item);
+      });
+      notes.appendChild(box2);
+    } else {
+      notes.appendChild(el('p', 'hint', '还没有写过日记。'));
+    }
+
+    root.innerHTML = '';
+    root.appendChild(head);
+    root.appendChild(info);
+    root.appendChild(stats);
+    root.appendChild(entries);
+    root.appendChild(notes);
+  }
+
+  if (!uid) {
+    root.innerHTML = '<p class="hint err">缺少账号参数。</p>';
+    return;
+  }
+
+  fetch('/api/admin/user?user=' + uid, { credentials: 'same-origin' })
+    .then(function (response) {
+      if (response.status === 401) { location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search); return null; }
+      if (response.status === 403) { root.innerHTML = '<p class="hint err">只有管理员可以查看别人的信息。</p>'; return null; }
+      if (!response.ok) throw new Error('load failed');
+      return response.json();
+    })
+    .then(function (user) { if (user) render(user); })
+    .catch(function () { root.innerHTML = '<p class="hint err">加载失败，刷新试试。</p>'; });
+})();
+</script>
+</body>
+</html>
