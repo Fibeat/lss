@@ -46,6 +46,7 @@
     display: flex; align-items: center; gap: 16px;
     padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px;
     background: var(--panel); cursor: pointer; transition: border-color .2s, transform .2s;
+    color: var(--soft); text-decoration: none;
   }
   .card:hover { border-color: rgba(230, 207, 154, .55); transform: translateY(-1px); }
   .card .avatar {
@@ -138,9 +139,8 @@
       return;
     }
     users.forEach(function (user) {
-      var card = el('div', 'card');
-      card.setAttribute('role', 'link');
-      card.tabIndex = 0;
+      var card = el('a', 'card');
+      card.href = '/profile.html?user=' + user.uid;
 
       var avatar = el('div', 'avatar', (user.username || '?').charAt(0).toUpperCase());
 
@@ -163,12 +163,6 @@
       card.appendChild(avatar);
       card.appendChild(who);
       card.appendChild(arrow);
-
-      function open() { location.href = '/profile.html?user=' + user.uid; }
-      card.addEventListener('click', open);
-      card.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
-      });
       list.appendChild(card);
     });
   }
