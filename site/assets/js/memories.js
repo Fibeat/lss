@@ -28,7 +28,7 @@ function setLocalNotes(notes) {
 }
 
 function readLocalNotes() {
-    if (window.LSS_GUEST) return [];
+    if (window.LSS_GUEST || window.LSS_ROLE === 'member') return [];
     try {
         const data = JSON.parse(localStorage.getItem(JOURNAL_STORE) || '[]');
         return Array.isArray(data) ? data : [];
@@ -42,7 +42,7 @@ function setLocalArchive(notes) {
 }
 
 function readLocalArchive() {
-    if (window.LSS_GUEST) return [];
+    if (window.LSS_GUEST || window.LSS_ROLE === 'member') return [];
     try {
         const data = JSON.parse(localStorage.getItem(JOURNAL_ARCHIVE) || '[]');
         return Array.isArray(data) ? data : [];
@@ -54,9 +54,7 @@ function readLocalArchive() {
 function renderNotes(notes) {
     if (!memoryList) return;
     if (!notes.length) {
-        memoryList.innerHTML = (window.LSS_GUEST
-            ? '<li class="note-empty">访客账号看不到日记内容。</li>'
-            : '<li class="note-empty">还没有写下日常，从今天开始记一笔吧。</li>');
+        memoryList.innerHTML = '<li class="note-empty">还没有写下日常，从今天开始记一笔吧。</li>';
         return;
     }
     memoryList.innerHTML = notes.map(function (item) {

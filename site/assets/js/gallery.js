@@ -115,9 +115,12 @@ function setStatus(message) {
 function showGuestState() {
     var stage = document.querySelector('.photo-stage');
     if (stage) stage.style.display = '';
+    var mine = window.LSS_ROLE === 'member';
     if (photoName) photoName.textContent = '还没有照片';
     if (galleryTitle) galleryTitle.textContent = '还没有照片';
-    if (storyText) storyText.textContent = '主人还没有上传照片，这里暂时是空的。';
+    if (storyText) storyText.textContent = mine
+        ? '点「上传照片」，把喜欢的瞬间放进来。'
+        : '主人还没有上传照片，这里暂时是空的。';
     if (storyDate) storyDate.textContent = '';
     if (storyMood) storyMood.textContent = '';
     if (photoCounter) photoCounter.textContent = '0 / 0';
@@ -242,18 +245,18 @@ async function loadPhotosFromServer() {
                 };
             });
             setStatus('已从服务器载入 ' + photos.length + ' 张照片');
-        } else if (window.LSS_GUEST) {
+        } else if (window.LSS_GUEST || window.LSS_ROLE === 'member') {
             photos = [];
         } else {
             photos = defaultScenes.slice();
             setStatus('还没有上传照片，先看看默认画面');
         }
     } catch (e) {
-        photos = window.LSS_GUEST ? [] : defaultScenes.slice();
+        photos = (window.LSS_GUEST || window.LSS_ROLE === 'member') ? [] : defaultScenes.slice();
         setStatus('相册服务暂不可用，已显示默认画面');
     }
     currentIndex = 0;
-    if (window.LSS_GUEST && !photos.length) {
+    if ((window.LSS_GUEST || window.LSS_ROLE === 'member') && !photos.length) {
         showGuestState();
         return;
     }

@@ -194,21 +194,5 @@ a {
 }
 
 
-/* ---- 访客模式：隐藏所有写操作入口 ---- */
-html.is-guest #deletePhoto,
-html.is-guest .inside-upload,
-html.is-guest input[type="file"],
-html.is-guest .letter-form,
-html.is-guest .photo-actions {
-    display: none !important;
-}
-
-/* ---- 访客版（member）：正常页面，但看不到内容、不能写 ---- */
-html.is-guest .inside-upload,
-html.is-guest input[type="file"],
-html.is-guest .letter-form,
-html.is-guest .photo-actions,
-html.is-guest #deletePhoto { display: none !important; }
-html.is-guest .photo-stage { background: rgba(255, 255, 255, .03); }
-html.is-guest .photo-stage img { display: none !important; }
-html.is-guest .status-text { color: #8d8878; }
+/* ---- member 账号：与主人功能一致，写操作入口全部可见 ---- */
+html.is-member .note-empty { color: #8d8878; }

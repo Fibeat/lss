@@ -5,11 +5,12 @@
         return match ? decodeURIComponent(match[1]) : '';
     }
     var role = readCookie('lss_role');
-    var guest = role === 'member';
+    var known = role === 'owner' || role === 'family' || role === 'member';
+    var guest = !known;
     window.LSS_ROLE = role;
     window.LSS_GUEST = guest;
     document.documentElement.className += guest ? ' is-guest' : ' is-member';
-    if (guest) {
+    if (role !== 'owner' && role !== 'family') {
         try {
             ['huayue-journal-notes', 'huayue-journal-archive', 'huayue-gems-photos',
              'huayue-moon-photo', 'huayue-snow-moment'].forEach(function (key) {
