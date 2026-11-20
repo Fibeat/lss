@@ -17,6 +17,7 @@ from home import service as home
 from accounts import service as accounts
 from shared import auth
 from shared.httputil import send_json
+from personal import service as personal
 
 HOST = '172.17.0.1'
 PORT = 8080
@@ -60,6 +61,17 @@ ROUTES = {
     ('POST', '/upload'): gallery.handle_upload,
 }
 
+PERSONAL_ROUTES = {
+    ('GET', '/api/gallery/photos'): personal.handle_photos,
+    ('POST', '/api/gallery/upload'): personal.handle_upload,
+    ('POST', '/api/gallery/photos/delete'): personal.handle_photo_delete,
+    ('POST', '/api/gallery/photos/restore'): personal.handle_photo_restore,
+    ('GET', '/api/gallery/photos/archive'): personal.handle_photos_archive,
+    ('GET', '/api/gallery/notes'): personal.handle_notes_get,
+    ('GET', '/api/gallery/notes/archive'): personal.handle_notes_archive,
+    ('POST', '/api/gallery/notes'): personal.handle_notes_post,
+}
+
 
 class ApiHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -90,6 +102,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                     })
                     return
         try:
+            role = str((getattr(self, 'lss_session', None) or {}).get('role') or '')
+            alt = PERSONAL_ROUTES.get((method, path))
+            wants_user = 'user=' in (urlparse(self.path).query or '')
+            if alt is not None and (role == 'member' or (role == 'owner' and wants_user)):
+                alt(self)
+                return
             handler(self)
         except Exception:
             sys.stderr.write('handler error: %s\n' % sys.exc_info()[1])

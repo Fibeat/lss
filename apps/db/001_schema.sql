@@ -1,0 +1,31 @@
+-- 花月故事：初始表结构（幂等）
+CREATE TABLE IF NOT EXISTS photo (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  app         VARCHAR(32)  NOT NULL DEFAULT 'gallery',
+  filename    VARCHAR(255) NOT NULL,
+  rel_path    VARCHAR(512) NOT NULL,
+  url         VARCHAR(512) NOT NULL,
+  mime        VARCHAR(100) DEFAULT NULL,
+  size_bytes  INT UNSIGNED DEFAULT 0,
+  sha256      CHAR(64)     DEFAULT NULL,
+  width       INT UNSIGNED DEFAULT NULL,
+  height      INT UNSIGNED DEFAULT NULL,
+  uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at  DATETIME     DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_rel_path (rel_path),
+  KEY idx_app_time (app, uploaded_at),
+  KEY idx_deleted  (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS note (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  content    TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version    VARCHAR(64) PRIMARY KEY,
+  applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
