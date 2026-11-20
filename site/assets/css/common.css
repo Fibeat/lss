@@ -214,3 +214,39 @@ html.is-member .note-empty { color: #8d8878; }
     letter-spacing: .02em;
 }
 .lss-view-banner a { color: #241d0f; text-decoration: underline; }
+
+/* ---- 导航栏账号胶囊 ---- */
+.nav-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 6px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(214, 190, 140, .22);
+}
+.nav-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    color: #241d0f;
+    background: linear-gradient(135deg, #e6cf9a, #b79b64);
+}
+.nav-user { font-size: 13px; opacity: .85; }
+.nav-account a { margin-left: 2px; }
+
+.nav-account-fixed {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    z-index: 80;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(214, 190, 140, .28);
+    background: rgba(13, 20, 32, .86);
+    backdrop-filter: blur(6px);
+}

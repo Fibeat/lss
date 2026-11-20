@@ -120,30 +120,52 @@ window.showToast = function (message) {
 
     function addLogout() {
         const nav = document.querySelector('.nav');
-        if (!nav || nav.querySelector('.nav-logout')) return;
+        if (document.querySelector('.nav-account')) return;
         originalFetch('/api/auth/me', { credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.json() : null; })
             .then(function (data) {
                 if (!data || !data.user) return;
+                const chip = document.createElement('span');
+                chip.className = 'nav-account';
+                chip.title = '当前登录：' + data.user.username;
+
+                const avatar = document.createElement('i');
+                avatar.className = 'nav-avatar';
+                avatar.textContent = (data.user.username || '?').charAt(0).toUpperCase();
+
+                const name = document.createElement('span');
+                name.className = 'nav-user';
+                name.textContent = data.user.username;
+
+                chip.appendChild(avatar);
+                chip.appendChild(name);
+
+                if (data.user.role === 'owner') {
+                    const admin = document.createElement('a');
+                    admin.href = '/admin.html';
+                    admin.className = 'nav-admin';
+                    admin.textContent = '管理';
+                    chip.appendChild(admin);
+                }
+
                 const link = document.createElement('a');
                 link.href = '#';
                 link.className = 'nav-logout';
                 link.textContent = '退出';
-                link.title = '当前登录：' + data.user.username;
                 link.addEventListener('click', function (event) {
                     event.preventDefault();
                     originalFetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
                         .then(function () { location.href = '/login.html'; })
                         .catch(function () { location.href = '/login.html'; });
                 });
-                if (data.user.role === 'owner') {
-                    const admin = document.createElement('a');
-                    admin.href = '/admin.html';
-                    admin.className = 'nav-admin';
-                    admin.textContent = '管理';
-                    nav.insertBefore(admin, link);
+                chip.appendChild(link);
+
+                if (nav) {
+                    nav.appendChild(chip);
+                } else {
+                    chip.classList.add('nav-account-fixed');
+                    document.body.appendChild(chip);
                 }
-                nav.appendChild(link);
             })
             .catch(function () {});
     }
