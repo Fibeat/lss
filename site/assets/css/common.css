@@ -203,57 +203,12 @@ html.is-guest .photo-actions {
     display: none !important;
 }
 
-/* ---- 访客版（member）：独立的私人空间整页 ---- */
-#guestScreen {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background:
-        radial-gradient(1200px 600px at 50% 8%, #1c2543 0%, #0d1122 55%, #070a14 100%);
-    color: #f4e8cd;
-}
-.guest-card {
-    max-width: 520px;
-    padding: 48px 40px;
-    text-align: center;
-}
-.guest-mark {
-    font-size: 34px;
-    color: #e8cf9a;
-    margin-bottom: 20px;
-    letter-spacing: .2em;
-}
-#guestScreen h1 {
-    font-size: 30px;
-    font-weight: 500;
-    letter-spacing: .32em;
-    margin: 0 0 20px;
-}
-#guestScreen p {
-    color: #b9b2a2;
-    font-size: 15px;
-    line-height: 1.95;
-    margin: 0 0 10px;
-}
-#guestScreen .guest-sub {
-    color: #7c8496;
-    font-size: 13px;
-    margin-bottom: 28px;
-}
-.guest-link {
-    display: inline-block;
-    margin: 6px 6px 0;
-    padding: 10px 22px;
-    border: 1px solid rgba(232, 207, 154, .45);
-    border-radius: 999px;
-    color: #e8cf9a;
-    text-decoration: none;
-    font-size: 14px;
-    transition: background .2s ease;
-}
-.guest-link:hover { background: rgba(232, 207, 154, .12); }
-.guest-link-quiet { border-color: rgba(185, 178, 162, .28); color: #9c968a; }
-html.is-guest .photo-stage { display: none !important; }
+/* ---- 访客版（member）：正常页面，但看不到内容、不能写 ---- */
+html.is-guest .inside-upload,
+html.is-guest input[type="file"],
+html.is-guest .letter-form,
+html.is-guest .photo-actions,
+html.is-guest #deletePhoto { display: none !important; }
+html.is-guest .photo-stage { background: rgba(255, 255, 255, .03); }
+html.is-guest .photo-stage img { display: none !important; }
+html.is-guest .status-text { color: #8d8878; }

@@ -114,18 +114,18 @@ function setStatus(message) {
 
 function showGuestState() {
     var stage = document.querySelector('.photo-stage');
-    if (stage) stage.style.display = 'none';
-    if (photoName) photoName.textContent = '访客浏览';
-    if (galleryTitle) galleryTitle.textContent = '私人空间';
-    if (storyText) storyText.textContent = '这里的内容只对主人账号开放。';
-    if (storyDate) storyDate.textContent = '仅主人可见';
-    if (storyMood) storyMood.textContent = '访客模式';
-    if (photoCounter) photoCounter.textContent = '';
+    if (stage) stage.style.display = '';
+    if (photoName) photoName.textContent = '还没有照片';
+    if (galleryTitle) galleryTitle.textContent = '还没有照片';
+    if (storyText) storyText.textContent = '主人还没有上传照片，这里暂时是空的。';
+    if (storyDate) storyDate.textContent = '';
+    if (storyMood) storyMood.textContent = '';
+    if (photoCounter) photoCounter.textContent = '0 / 0';
     ['prevPhoto', 'nextPhoto', 'deletePhoto'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.hidden = true;
     });
-    setStatus('当前为访客账号，只能浏览公开内容');
+    setStatus('');
 }
 
 function applyPhotoMeta(item) {
