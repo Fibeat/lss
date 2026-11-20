@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from shared import photodb
 from shared.httputil import list_images, read_multipart_files, save_image_files, send_json
 
 ROOT = Path('/usr/local/nginx/html')
@@ -26,4 +27,5 @@ def handle_upload(handler):
     if not uploaded:
         send_json(handler, 400, {'success': False, 'message': '没有可保存的图片'})
         return
+    photodb.replace_single('home', Path(uploaded[0]['src']).name, '月亮')
     send_json(handler, 200, {'success': True, 'files': uploaded})

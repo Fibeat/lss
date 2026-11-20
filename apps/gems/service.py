@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 
+from shared import photodb
 from shared.httputil import (
     ALLOWED_EXT,
     list_images,
@@ -96,6 +97,7 @@ def handle_upload(handler):
             'name': '彩宝'
         })
         existing.add(filename)
+        photodb.save('gems', filename, '彩宝')
     _write_order(order)
     send_json(handler, 200, {'success': True, 'files': uploaded})
 
@@ -122,6 +124,7 @@ def handle_delete(handler):
         return
     if path.is_file():
         path.unlink()
+    photodb.soft_delete('gems', filename)
     order = []
     for item in _read_order():
         name = item.get('file') if isinstance(item, dict) else str(item)

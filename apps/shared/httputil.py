@@ -26,11 +26,13 @@ def read_json_body(handler, max_bytes=200000):
     return data, None
 
 
-def send_json(handler, status, payload):
+def send_json(handler, status, payload, headers=None):
     content = json.dumps(payload, ensure_ascii=False).encode('utf-8')
     handler.send_response(status)
     handler.send_header('Content-Type', 'application/json; charset=utf-8')
     handler.send_header('Cache-Control', 'no-store')
+    for name, value in headers or ():
+        handler.send_header(name, value)
     handler.send_header('Content-Length', str(len(content)))
     handler.end_headers()
     handler.wfile.write(content)

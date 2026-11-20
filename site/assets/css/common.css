@@ -176,3 +176,19 @@ a {
         transition: none !important;
     }
 }
+
+/* ---- LSS 登录守卫 ---- */
+.nav a.nav-logout {
+    margin-left: 4px;
+    padding-left: 14px;
+    border-left: 1px solid rgba(255, 232, 194, 0.25);
+    color: var(--muted);
+    font-size: 0.86em;
+    letter-spacing: 1px;
+    opacity: 0.75;
+}
+
+.nav a.nav-logout:hover {
+    color: var(--soft);
+    opacity: 1;
+}

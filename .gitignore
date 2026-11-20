@@ -16,3 +16,7 @@ __pycache__/
 # 运行时数据
 uploads/
 apps/gallery/data/
+
+# 备份文件（部署时产生的 .bak / .bak.日期）
+*.bak
+*.bak.*

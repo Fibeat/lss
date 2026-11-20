@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """API gateway. Add a new app by importing it and appending ROUTES."""
+import os
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -13,13 +14,28 @@ from snow import service as snow
 from stars import service as stars
 from gems import service as gems
 from home import service as home
+from accounts import service as accounts
+from shared import auth
 from shared.httputil import send_json
 
 HOST = '172.17.0.1'
 PORT = 8080
 
+AUTH_MODE = os.getenv('AUTH_MODE', 'off').strip().lower()
+PUBLIC_ROUTES = {
+    ('GET', '/api/health'),
+    ('POST', '/api/auth/login'),
+    ('POST', '/api/auth/logout'),
+    ('GET', '/api/auth/me'),
+    ('GET', '/api/auth/check'),
+}
+
 ROUTES = {
     ('GET', '/api/health'): lambda h: send_json(h, 200, {'ok': True}),
+    ('POST', '/api/auth/login'): accounts.handle_login,
+    ('POST', '/api/auth/logout'): accounts.handle_logout,
+    ('GET', '/api/auth/me'): accounts.handle_me,
+    ('GET', '/api/auth/check'): accounts.handle_check,
     ('GET', '/api/gallery/photos'): gallery.handle_photos,
     ('POST', '/api/gallery/upload'): gallery.handle_upload,
     ('POST', '/api/gallery/photos/delete'): gallery.handle_photo_delete,
@@ -58,6 +74,18 @@ class ApiHandler(BaseHTTPRequestHandler):
         if handler is None:
             send_json(self, 404, {'success': False, 'message': 'Not found'})
             return
+        if AUTH_MODE != 'off' and (method, path) not in PUBLIC_ROUTES:
+            session = auth.session_from(self)
+            if session is None:
+                if AUTH_MODE == 'warn':
+                    sys.stderr.write('auth-warn: %s %s\n' % (method, path))
+                else:
+                    send_json(self, 401, {
+                        'success': False,
+                        'message': '请先登录',
+                        'auth': True,
+                    })
+                    return
         try:
             handler(self)
         except Exception:

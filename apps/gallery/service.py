@@ -1,7 +1,10 @@
 import hashlib
 import json
+import os
 import shutil
 import struct
+import threading
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +18,8 @@ from shared.httputil import (
     save_image_files,
     send_json,
 )
+
+from shared import db
 
 ROOT = Path('/usr/local/nginx/html')
 UPLOAD_DIR = ROOT / 'uploads' / 'gallery'
@@ -376,8 +381,95 @@ def _hidden_archive(notes):
     return hidden
 
 
+
+# ---------- P7：笔记读库与双写 ----------
+
+NOTES_SOURCE = os.getenv('NOTES_SOURCE', 'file').strip().lower()
+
+
+def _notes_db_enabled():
+    return NOTES_SOURCE == 'db'
+
+
+def _notes_from_db():
+    with db.cursor() as cur:
+        cur.execute(
+            'SELECT ext_id, note_date, content FROM note'
+            ' WHERE deleted_at IS NULL ORDER BY sort_order, id'
+        )
+        rows = cur.fetchall()
+    return [
+        {
+            'id': str(row['ext_id']),
+            'date': str(row['note_date'] or '今天'),
+            'text': str(row['content'] or ''),
+        }
+        for row in rows
+    ]
+
+
+def _notes_current():
+    if _notes_db_enabled():
+        try:
+            return _notes_from_db()
+        except Exception as exc:
+            _p7_log('笔记读库失败，退回文件：%r' % (exc,))
+    return _read_notes()
+
+
+def _notes_shadow(served):
+    now = time.time()
+    if now - _shadow_state.get('notes', 0.0) < SHADOW_INTERVAL:
+        return
+    _shadow_state['notes'] = now
+    try:
+        other = _read_notes() if _notes_db_enabled() else _notes_from_db()
+    except Exception as exc:
+        _shadow_log('笔记对比失败：%r' % (exc,))
+        return
+    left = [str(item.get('id')) for item in served]
+    right = [str(item.get('id')) for item in other]
+    if left == right:
+        _shadow_log('笔记一致，共 %d 条' % len(left))
+    else:
+        _shadow_log('笔记不一致：接口 %d 条 / 另一侧 %d 条' % (len(left), len(right)))
+
+
+def _p7_note_upsert(note_id, note_date, text):
+    """新增或恢复：置顶（MIN(sort_order)-10）并清空 deleted_at。"""
+    if not _notes_db_enabled():
+        return
+    try:
+        with db.cursor() as cur:
+            cur.execute('SELECT COALESCE(MIN(sort_order), 0) AS m FROM note')
+            sort_order = int((cur.fetchone() or {}).get('m') or 0) - 10
+            cur.execute(
+                'INSERT INTO note (ext_id, note_date, content, sort_order, saved_at, deleted_at)'
+                ' VALUES (%s,%s,%s,%s,NOW(),NULL)'
+                ' ON DUPLICATE KEY UPDATE note_date=VALUES(note_date), content=VALUES(content),'
+                ' sort_order=VALUES(sort_order), saved_at=NOW(), deleted_at=NULL',
+                (note_id, note_date, text, sort_order),
+            )
+        _p7_log('笔记写入 %s' % note_id)
+    except Exception as exc:
+        _p7_log('笔记写入失败：%r' % (exc,))
+
+
+def _p7_note_remove(note_id):
+    if not _notes_db_enabled():
+        return
+    try:
+        with db.cursor() as cur:
+            cur.execute('UPDATE note SET deleted_at = NOW() WHERE ext_id = %s', (note_id,))
+            affected = cur.rowcount
+        _p7_log('笔记软删 %s 行数=%s' % (note_id, affected))
+    except Exception as exc:
+        _p7_log('笔记软删失败：%r' % (exc,))
+
+
 def handle_notes_get(handler):
-    notes = _read_notes()
+    notes = _notes_current()
+    _notes_shadow(notes)
     if notes and not _read_archive():
         _archive_notes(notes, deleted=False)
     send_json(handler, 200, notes)
@@ -400,6 +492,7 @@ def handle_notes_post(handler):
         _archive_notes(removed, deleted=True)
         notes = [item for item in notes if str(item.get('id')) != note_id]
         _write_notes(notes)
+        _p7_note_remove(note_id)
         send_json(handler, 200, {
             'success': True,
             'notes': notes,
@@ -423,6 +516,7 @@ def handle_notes_post(handler):
             'text': str(found.get('text'))
         })
         _write_notes(notes)
+        _p7_note_upsert(notes[0]['id'], notes[0]['date'], notes[0]['text'])
         send_json(handler, 200, {
             'success': True,
             'notes': notes,
@@ -445,6 +539,7 @@ def handle_notes_post(handler):
     notes.insert(0, note)
     notes = notes[:200]
     _write_notes(notes)
+    _p7_note_upsert(note['id'], note['date'], note['text'])
     send_json(handler, 200, {
         'success': True,
         'notes': notes,
@@ -452,9 +547,101 @@ def handle_notes_post(handler):
     })
 
 
+# ---------- P6：数据库读取与并跑对比 ----------
+
+PHOTO_SOURCE = os.getenv('PHOTO_SOURCE', 'file').strip().lower()
+SHADOW_LOG = Path(os.getenv('PHOTO_SHADOW_LOG', '/var/log/lss/photo-shadow.log'))
+SHADOW_INTERVAL = float(os.getenv('PHOTO_SHADOW_INTERVAL', '60'))
+SHADOW_MAX_BYTES = 512 * 1024
+_shadow_lock = threading.Lock()
+_shadow_state = {'last': 0.0}
+
+
+def _ordered_photos_db():
+    """按 photo 表拼出与 _ordered_photos() 同构的列表（只取未删除的）"""
+    with db.cursor() as cur:
+        cur.execute(
+            'SELECT filename, url, title, caption FROM photo '
+            'WHERE app = %s AND deleted_at IS NULL '
+            'ORDER BY sort_order, filename',
+            ('gallery',)
+        )
+        rows = list(cur.fetchall())
+    ordered = []
+    used_names = set()
+    for row in rows:
+        filename = str(row['filename'])
+        name = str(row['title'] or Path(filename).stem)
+        text = str(row['caption'] or '')
+        if _bad_name(name):
+            path = UPLOAD_DIR / filename
+            if path.is_file():
+                caption = _caption_for_image(path.read_bytes(), used_names)
+                name = caption['name']
+                text = caption['text']
+        used_names.add(name)
+        photo = {'name': name, 'src': row['url']}
+        photo.update(PHOTO_EXTRA)
+        photo['title'] = name
+        photo['text'] = text or PHOTO_EXTRA['text']
+        ordered.append(photo)
+    return ordered
+
+
+def _diff_photos(expected, actual):
+    diffs = []
+    if len(expected) != len(actual):
+        diffs.append('数量：文件 %d / 数据库 %d' % (len(expected), len(actual)))
+    for index in range(min(len(expected), len(actual))):
+        left, right = expected[index], actual[index]
+        for key in sorted(set(left) | set(right)):
+            if left.get(key) != right.get(key):
+                diffs.append('#%d %s：文件=%r 数据库=%r'
+                             % (index, key, left.get(key), right.get(key)))
+    return diffs
+
+
+def _shadow_log(message):
+    try:
+        SHADOW_LOG.parent.mkdir(parents=True, exist_ok=True)
+        if SHADOW_LOG.exists() and SHADOW_LOG.stat().st_size > SHADOW_MAX_BYTES:
+            SHADOW_LOG.replace(SHADOW_LOG.with_name(SHADOW_LOG.name + '.1'))
+        stamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        with SHADOW_LOG.open('a', encoding='utf-8') as fh:
+            fh.write('[%s] %s\n' % (stamp, message))
+    except OSError:
+        pass
+
+
+def _shadow_check(served):
+    """限频对比另一条读取路径，只写日志、不影响响应"""
+    now = time.time()
+    with _shadow_lock:
+        if now - _shadow_state['last'] < SHADOW_INTERVAL:
+            return
+        _shadow_state['last'] = now
+    if PHOTO_SOURCE == 'db':
+        expected, actual = _ordered_photos(), served
+    else:
+        expected, actual = served, _ordered_photos_db()
+    diffs = _diff_photos(expected, actual)
+    if diffs:
+        _shadow_log('不一致 %d 处\n%s' % (len(diffs), '\n'.join(diffs)))
+    else:
+        _shadow_log('一致，共 %d 条' % len(expected))
+
+
 def handle_photos(handler):
     _seed_photo_backups()
-    send_json(handler, 200, _ordered_photos())
+    if PHOTO_SOURCE == 'db':
+        photos = _ordered_photos_db()
+    else:
+        photos = _ordered_photos()
+    try:
+        _shadow_check(photos)
+    except Exception as exc:  # 并跑期任何异常都不能影响线上
+        _shadow_log('对比失败：%r' % (exc,))
+    send_json(handler, 200, photos)
 
 
 def handle_photos_archive(handler):
@@ -473,6 +660,127 @@ def handle_photo_backup(handler):
         send_json(handler, 404, {'success': False, 'message': '备份里没有这张照片'})
         return
     _send_backup_image(handler, path)
+
+
+
+# ---------- P7：写操作同步数据库 ----------
+
+
+def _p7_log(message):
+    try:
+        SHADOW_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with SHADOW_LOG.open('a', encoding='utf-8') as fh:
+            fh.write('[%s] P7 %s\n' % (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), message))
+    except OSError:
+        pass
+
+
+def _p7_enabled():
+    return PHOTO_SOURCE == 'db'
+
+
+def _p7_mime(filename):
+    return IMAGE_TYPES.get(Path(filename).suffix.lower()) or 'application/octet-stream'
+
+
+def _p7_next_sort(app):
+    with db.cursor() as cur:
+        cur.execute('SELECT COALESCE(MAX(sort_order), 0) AS m FROM photo WHERE app = %s', (app,))
+        row = cur.fetchone() or {}
+        return int(row.get('m') or 0) + 10
+
+
+def _p7_save_photo(app, filename, title, caption):
+    """文件已落盘后把这张图登记进 photo（按 filename 幂等）。"""
+    if not _p7_enabled():
+        return
+    try:
+        path = ROOT / 'uploads' / app / filename
+        rel_path = 'uploads/%s/%s' % (app, filename)
+        url = '/uploads/%s/%s' % (app, filename)
+        digest = ''
+        size = 0
+        uploaded_at = datetime.now().replace(microsecond=0)
+        if path.is_file():
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            size = len(data)
+            uploaded_at = datetime.fromtimestamp(path.stat().st_mtime)
+        sort_order = _p7_next_sort(app)
+        with db.cursor() as cur:
+            cur.execute(
+                'INSERT INTO photo (app, filename, rel_path, url, title, caption, sort_order,'
+                ' mime, size_bytes, sha256, width, height, uploaded_at, deleted_at)'
+                ' VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL)'
+                ' ON DUPLICATE KEY UPDATE rel_path=VALUES(rel_path), url=VALUES(url),'
+                ' title=VALUES(title), caption=VALUES(caption), mime=VALUES(mime),'
+                ' size_bytes=VALUES(size_bytes), sha256=VALUES(sha256),'
+                ' uploaded_at=VALUES(uploaded_at), deleted_at=NULL',
+                (app, filename, rel_path, url, title, caption, sort_order,
+                 _p7_mime(filename), size, digest, 0, 0, uploaded_at),
+            )
+        _p7_log('新增 %s/%s sort=%s' % (app, filename, sort_order))
+    except Exception as exc:
+        _p7_log('新增失败 %s/%s：%r' % (app, filename, exc))
+
+
+def _p7_delete_photo(app, filename):
+    if not _p7_enabled():
+        return
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                'UPDATE photo SET deleted_at = NOW() WHERE app = %s AND filename = %s',
+                (app, filename),
+            )
+            affected = cur.rowcount
+        _p7_log('软删 %s/%s 行数=%s' % (app, filename, affected))
+    except Exception as exc:
+        _p7_log('软删失败 %s/%s：%r' % (app, filename, exc))
+
+
+def _p7_restore_photo(app, filename, title, caption):
+    if not _p7_enabled():
+        return
+    try:
+        path = ROOT / 'uploads' / app / filename
+        rel_path = 'uploads/%s/%s' % (app, filename)
+        url = '/uploads/%s/%s' % (app, filename)
+        digest = ''
+        size = 0
+        if path.is_file():
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            size = path.stat().st_size
+        sort_order = _p7_next_sort(app)
+        with db.cursor() as cur:
+            cur.execute(
+                'UPDATE photo SET deleted_at = NULL, rel_path = %s, url = %s, title = %s,'
+                ' caption = %s, sort_order = %s, sha256 = %s, size_bytes = %s'
+                ' WHERE app = %s AND filename = %s',
+                (rel_path, url, title, caption, sort_order, digest, size, app, filename),
+            )
+            affected = cur.rowcount
+            if not affected:
+                cur.execute(
+                    'INSERT INTO photo (app, filename, rel_path, url, title, caption, sort_order,'
+                    ' mime, size_bytes, sha256, width, height, uploaded_at)'
+                    ' VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())',
+                    (app, filename, rel_path, url, title, caption, sort_order,
+                     _p7_mime(filename), size, digest, 0, 0),
+                )
+        _p7_log('恢复 %s/%s 行数=%s' % (app, filename, affected))
+    except Exception as exc:
+        _p7_log('恢复失败 %s/%s：%r' % (app, filename, exc))
+
+
+def _p7_photos():
+    """响应统一走当前读取源，避免写操作后返回旧视图。"""
+    if _p7_enabled():
+        try:
+            return _ordered_photos_db()
+        except Exception as exc:
+            _p7_log('读库失败，退回文件：%r' % (exc,))
+    return _ordered_photos()
 
 
 def handle_photo_delete(handler):
@@ -509,6 +817,7 @@ def handle_photo_delete(handler):
     meta['deletedAt'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     archive.insert(0, meta)
     _write_photo_archive(archive)
+    _p7_delete_photo('gallery', filename)
     if live.is_file():
         live.unlink()
     order = []
@@ -517,7 +826,7 @@ def handle_photo_delete(handler):
         if name != filename:
             order.append(item)
     _write_order(order)
-    send_json(handler, 200, {'success': True, 'photos': _ordered_photos()})
+    send_json(handler, 200, {'success': True, 'photos': _p7_photos()})
 
 
 def handle_photo_restore(handler):
@@ -561,9 +870,10 @@ def handle_photo_restore(handler):
             'text': str((found or {}).get('text') or PHOTO_EXTRA['text'])
         })
         _write_order(order)
+    _p7_restore_photo('gallery', filename, str((found or {}).get('name') or '相册照片'), str((found or {}).get('text') or PHOTO_EXTRA['text']))
     send_json(handler, 200, {
         'success': True,
-        'photos': _ordered_photos(),
+        'photos': _p7_photos(),
         'archive': _hidden_photos()
     })
 
@@ -609,5 +919,6 @@ def handle_upload(handler):
             'text': caption['text']
         })
         _backup_photo(saved_path, filename)
+        _p7_save_photo('gallery', filename, caption['name'], caption['text'])
     _write_order(order)
     send_json(handler, 200, {'success': True, 'files': named_files})

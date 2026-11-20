@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>LSS · 登录</title>
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261120a">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: min(360px, 100%);
+            padding: 34px 30px 28px;
+            border: 1px solid rgba(255, 232, 194, 0.35);
+            border-radius: 18px;
+            background: rgba(9, 27, 41, 0.82);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+        }
+
+        .login-card h1 {
+            margin: 0 0 6px;
+            font-family: var(--font-poem);
+            font-size: 26px;
+            letter-spacing: 4px;
+            color: var(--soft);
+            text-align: center;
+        }
+
+        .login-card p.subtitle {
+            margin: 0 0 26px;
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .login-card label {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .login-card input {
+            width: 100%;
+            margin-bottom: 18px;
+            padding: 11px 13px;
+            border: 1px solid rgba(255, 232, 194, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            font-size: 15px;
+            font-family: var(--font-main);
+            outline: none;
+            transition: border-color .2s ease, background .2s ease;
+        }
+
+        .login-card input:focus {
+            border-color: rgba(247, 184, 78, 0.75);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .login-card button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+            color: #10202c;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: transform .15s ease, filter .2s ease;
+        }
+
+        .login-card button:hover {
+            filter: brightness(1.06);
+        }
+
+        .login-card button:active {
+            transform: translateY(1px);
+        }
+
+        .login-card button:disabled {
+            cursor: default;
+            filter: grayscale(.35);
+        }
+
+        .login-error {
+            min-height: 20px;
+            margin: 0 0 12px;
+            color: #ff9c8a;
+            font-size: 13px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <form class="login-card" id="loginForm" autocomplete="on">
+        <h1>L S S</h1>
+        <p class="subtitle">只属于我们的角落</p>
+        <p class="login-error" id="loginError"></p>
+        <label for="username">用户名</label>
+        <input id="username" name="username" type="text" autocomplete="username" required>
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" id="loginButton">登 录</button>
+    </form>
+    <script>
+        (function () {
+            const form = document.getElementById('loginForm');
+            const errorBox = document.getElementById('loginError');
+            const button = document.getElementById('loginButton');
+            const params = new URLSearchParams(location.search);
+            const next = params.get('next') || '/';
+            const safeNext = next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : '/';
+
+            fetch('/api/auth/me', { credentials: 'same-origin' }).then(function (response) {
+                if (response.ok) location.replace(safeNext);
+            }).catch(function () {});
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                errorBox.textContent = '';
+                button.disabled = true;
+                button.textContent = '登录中…';
+                fetch('/api/auth/login', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value.trim(),
+                        password: document.getElementById('password').value
+                    })
+                }).then(function (response) {
+                    return response.json().catch(function () { return {}; }).then(function (data) {
+                        return { ok: response.ok, status: response.status, data: data };
+                    });
+                }).then(function (result) {
+                    if (result.ok && result.data.success) {
+                        location.replace(safeNext);
+                        return;
+                    }
+                    errorBox.textContent = result.data.message || '登录失败，请重试';
+                    button.disabled = false;
+                    button.textContent = '登 录';
+                }).catch(function () {
+                    errorBox.textContent = '网络异常，请稍后再试';
+                    button.disabled = false;
+                    button.textContent = '登 录';
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
