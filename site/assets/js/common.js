@@ -121,6 +121,8 @@ window.showToast = function (message) {
     function addLogout() {
         const nav = document.querySelector('.nav');
         if (document.querySelector('.nav-account')) return;
+        // admin/profile 页面自带 #userChip，避免出现两个账号胶囊
+        if (document.getElementById('userChip')) return;
         originalFetch('/api/auth/me', { credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.json() : null; })
             .then(function (data) {

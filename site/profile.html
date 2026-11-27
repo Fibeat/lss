@@ -27,7 +27,7 @@
     padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--line);
   }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 17px; letter-spacing: .12em; }
-  .nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; flex: 1 1 auto; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; flex: 1 1 auto; justify-content: flex-end; }
   .nav a { color: var(--soft); text-decoration: none; padding-bottom: 2px; border-bottom: 1px solid transparent; }
   .nav a:hover, .nav a.active { color: var(--gold); border-color: var(--line); }
   .user-chip { display: flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -72,6 +72,15 @@
   .note em { display: block; color: var(--muted); font-size: 12px; font-style: normal; margin-bottom: 4px; }
   .hint { color: var(--muted); font-size: 14px; }
   .err { color: #e08f8f; }
+  /* 顶部导航固定在视口顶部（内联页面专用） */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 90;
+    margin: 0; padding: 12px clamp(16px, 4vw, 48px);
+    background: rgba(9, 14, 22, 0.86);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  body { padding-top: 74px; }
 </style>
 </head>
 <body>
@@ -239,6 +248,20 @@
     })
     .then(function (user) { if (user) render(user); })
     .catch(function () { root.innerHTML = '<p class="hint err">加载失败，刷新试试。</p>'; });
+})();
+
+(function () {
+    function syncTopbarSpace() {
+        var bar = document.querySelector('.topbar');
+        if (!bar) return;
+        var h = Math.round(bar.getBoundingClientRect().height);
+        if (h > 0) document.body.style.paddingTop = h + 'px';
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncTopbarSpace);
+    } else { syncTopbarSpace(); }
+    window.addEventListener('load', syncTopbarSpace);
+    window.addEventListener('resize', syncTopbarSpace);
 })();
 </script>
 </body>
