@@ -202,3 +202,24 @@ window.showToast = function (message) {
         }
     };
 })();
+
+/* topbar-fixed-space */
+(function () {
+    function syncTopbarSpace() {
+        var bar = document.querySelector('.topbar');
+        if (!bar) return;
+        var height = bar.getBoundingClientRect().height;
+        if (height > 0) {
+            var px = Math.round(height) + 'px';
+            document.body.style.paddingTop = px;
+            document.documentElement.style.setProperty('--topbar-h', px);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncTopbarSpace);
+    } else {
+        syncTopbarSpace();
+    }
+    window.addEventListener('load', syncTopbarSpace);
+    window.addEventListener('resize', syncTopbarSpace);
+})();
