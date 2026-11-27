@@ -183,3 +183,22 @@ window.showToast = function (message) {
         addLogout();
     }
 })();
+
+
+/* ---- 图片派生版本：thumbs（列表）/ view（展示） ---- */
+(function () {
+    function variant(src, kind) {
+        var m = /^\/uploads\/([a-z]+)\/(.+)$/.exec(String(src || ''));
+        if (!m) return src;
+        return '/uploads/' + m[1] + '/' + kind + '/' + m[2];
+    }
+    window.LSS_IMG = {
+        thumb: function (src) { return variant(src, 'thumbs'); },
+        view: function (src) { return variant(src, 'view'); },
+        fallback: function (img, src) {
+            if (!img || !src || img.getAttribute('src') === src) return;
+            img.onerror = null;
+            img.src = src;
+        }
+    };
+})();

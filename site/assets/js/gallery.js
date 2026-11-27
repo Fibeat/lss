@@ -200,7 +200,10 @@ function renderPhoto(index, instant) {
     };
     incoming.onload = null;
     incoming.onerror = null;
-    if (incoming.getAttribute('src') === item.src) {
+    var fullSrc = item.src;
+    var viewSrc = window.LSS_IMG ? window.LSS_IMG.view(fullSrc) : fullSrc;
+    var retried = false;
+    if (incoming.getAttribute('src') === viewSrc) {
         show();
         return;
     }
@@ -210,11 +213,16 @@ function renderPhoto(index, instant) {
         show();
     };
     incoming.onerror = function () {
+        if (!retried && viewSrc !== fullSrc) {
+            retried = true;
+            incoming.src = fullSrc;
+            return;
+        }
         incoming.onload = null;
         incoming.onerror = null;
         show();
     };
-    incoming.src = item.src;
+    incoming.src = viewSrc;
     if (incoming.complete && incoming.naturalWidth) {
         incoming.onload = null;
         incoming.onerror = null;

@@ -81,6 +81,11 @@ def save_image_files(files, upload_dir, url_prefix):
         safe_name = str(uuid.uuid4()) + ext
         dest = upload_dir / safe_name
         dest.write_bytes(item['data'])
+        try:
+            import shared.imaging as imaging
+            imaging.make_variants(dest)
+        except Exception:
+            pass
         saved.append({
             'name': item['filename'],
             'src': url_prefix.rstrip('/') + '/' + safe_name,

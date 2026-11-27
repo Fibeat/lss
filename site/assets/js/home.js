@@ -93,8 +93,15 @@ const MOON_STORE = 'huayue-moon-photo';
 
 function setMoonPhoto(src) {
     if (!src) return;
-    if (moonPerson) moonPerson.src = src;
-    if (skyPerson) skyPerson.src = src;
+    const shown = window.LSS_IMG ? window.LSS_IMG.view(src) : src;
+    if (moonPerson) {
+        moonPerson.onerror = function () { if (window.LSS_IMG) window.LSS_IMG.fallback(moonPerson, src); };
+        moonPerson.src = shown;
+    }
+    if (skyPerson) {
+        skyPerson.onerror = function () { if (window.LSS_IMG) window.LSS_IMG.fallback(skyPerson, src); };
+        skyPerson.src = shown;
+    }
 }
 
 async function loadMoonPhoto() {

@@ -42,8 +42,13 @@ function renderGrid(list) {
         const item = photos[i];
         if (item && item.src) {
             const img = document.createElement('img');
-            img.src = item.src;
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.src = window.LSS_IMG ? window.LSS_IMG.thumb(item.src) : item.src;
             img.alt = '彩宝';
+            img.addEventListener('error', function () {
+                if (window.LSS_IMG) window.LSS_IMG.fallback(img, item.src);
+            });
             cell.appendChild(img);
             const del = document.createElement('button');
             del.type = 'button';
