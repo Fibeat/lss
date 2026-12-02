@@ -1,4 +1,4 @@
--- 花月故事：初始表结构（幂等）
+-- Lss：初始表结构（幂等）
 CREATE TABLE IF NOT EXISTS photo (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   app         VARCHAR(32)  NOT NULL DEFAULT 'gallery',

@@ -89,7 +89,7 @@ const moonPerson = document.getElementById('moonPerson');
 const skyPerson = document.getElementById('skyPerson');
 const moonUpload = document.getElementById('moonUpload');
 const DEFAULT_MOON_PHOTO = '/uploads/gallery/63a402ff-50e4-48b8-ba3b-ff0087fb8d56.jpg';
-const MOON_STORE = 'huayue-moon-photo';
+const MOON_STORE = 'lss-moon-photo';
 
 function setMoonPhoto(src) {
     if (!src) return;

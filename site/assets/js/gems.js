@@ -1,4 +1,4 @@
-const LOCAL_KEY = 'huayue-gems-photos';
+const LOCAL_KEY = 'lss-gems-photos';
 const photoGrid = document.getElementById('photoGrid');
 const statusText = document.getElementById('statusText');
 const uploadInput = document.getElementById('imageUpload');

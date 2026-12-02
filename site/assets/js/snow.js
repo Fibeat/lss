@@ -70,7 +70,7 @@ async function loadBackgroundFromServer() {
 }
 
 function showRemembered() {
-    const saved = localStorage.getItem('huayue-snow-moment');
+    const saved = localStorage.getItem('lss-snow-moment');
     if (saved && remembered) remembered.textContent = '已记住：' + saved;
 }
 
@@ -79,7 +79,7 @@ rememberBtn.addEventListener('click', function () {
     const stamp = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.'
         + String(now.getDate()).padStart(2, '0') + ' '
         + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    localStorage.setItem('huayue-snow-moment', stamp);
+    localStorage.setItem('lss-snow-moment', stamp);
     rememberBtn.innerHTML = '<i class="fas fa-heart"></i> 已记住';
     showRemembered();
     if (window.showToast) showToast('这一刻已经收下');

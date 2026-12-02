@@ -12,8 +12,8 @@
     document.documentElement.className += guest ? ' is-guest' : ' is-member';
     if (role !== 'owner' && role !== 'family') {
         try {
-            ['huayue-journal-notes', 'huayue-journal-archive', 'huayue-gems-photos',
-             'huayue-moon-photo', 'huayue-snow-moment'].forEach(function (key) {
+            ['lss-journal-notes', 'lss-journal-archive', 'lss-gems-photos',
+             'lss-moon-photo', 'lss-snow-moment'].forEach(function (key) {
                 localStorage.removeItem(key);
             });
         } catch (e) {}

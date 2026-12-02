@@ -13,8 +13,8 @@ const photoArchiveList = document.getElementById('photoArchiveList');
 const confirmMask = document.getElementById('confirmMask');
 const confirmOk = document.getElementById('confirmOk');
 const confirmCancel = document.getElementById('confirmCancel');
-const JOURNAL_STORE = 'huayue-journal-notes';
-const JOURNAL_ARCHIVE = 'huayue-journal-archive';
+const JOURNAL_STORE = 'lss-journal-notes';
+const JOURNAL_ARCHIVE = 'lss-journal-archive';
 
 function todayValue() {
     const now = new Date();

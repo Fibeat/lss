@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snow</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261127d">
+    <link rel="stylesheet" href="/assets/css/snow.css?v=20260925g">
+</head>
+<body>
+    <header class="topbar">
+            <button class="brand" type="button">
+                <i class="fas fa-sparkles"></i>
+                <span>Stories</span>
+            </button>
+            <nav class="nav">
+                <a href="/www.html">Home</a>
+                <a href="/gallery.html">Gallery</a>
+                <a href="/snow.html">Snow</a>
+                <a href="/memories.html">Memories</a>
+                <a href="/gems.html" class="nav-button">Colored gemstones</a>
+            </nav>
+        </header>
+    <section class="snow-scene">
+        
+        <main class="snow-content">
+            <section class="snow-story">
+                <div class="section-label"><span class="bar"></span>冬日雪景</div>
+                <h1>雪月之光</h1>
+                <div class="subtitle">把一封温柔的信，写在远处的寒夜里；把一年的过往，轻轻落成银白。</div>
+                <div class="meta-strip">
+                    <span class="tag"><i class="fas fa-moon"></i>月光雪意</span>
+                    <span class="tag"><i class="fas fa-heart"></i>陪伴相守</span>
+                </div>
+                <div class="quote">“手心没有火，心里有你，雪落回来，日子也会变得温柔。”</div>
+                <p class="subtitle" id="rememberedText"></p>
+            </section>
+            <section class="snow-card">
+                <div class="snow-window">
+                    <div class="moon"><i class="fas fa-moon"></i></div>
+                    <div class="time">雪夜</div>
+                    <div class="date">2026 · 雪意</div>
+                    <label class="snow-button" for="snowImageUpload">
+                        <i class="fas fa-image"></i>
+                        上传图片为背景
+                    </label>
+                    <input type="file" id="snowImageUpload" accept="image/*" hidden>
+                    <button class="snow-button" id="snowButton" type="button">
+                        <i class="fas fa-snowflake"></i>
+                        记住此刻
+                    </button>
+                </div>
+            </section>
+        </main>
+    </section>
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+    <script src="/assets/js/common.js?v=20261127d"></script>
+    <script src="/assets/js/snow.js?v=20260925h"></script>
+</body>
+</html>

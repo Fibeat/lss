@@ -71,8 +71,8 @@ function sortGalleryPhotos(list) {
 }
 
 const defaultScenes = [{
-    name: '花月故事',
-    src: createSvgDataURL('#f3b968', '#3c556e', '花月故事'),
+    name: 'Lss',
+    src: createSvgDataURL('#f3b968', '#3c556e', 'Lss'),
     title: '花好月圆',
     text: '每一次相遇，都是一页温柔的日记；每一张照片，都是一段被记住的时间。',
     date: '2026 · 记忆',
@@ -132,7 +132,7 @@ function showGuestState() {
 }
 
 function applyPhotoMeta(item) {
-    const storyName = item.name || '花月故事';
+    const storyName = item.name || 'Lss';
     photoName.textContent = storyName;
     galleryTitle.textContent = storyName;
     if (storyText) storyText.textContent = item.text || '每一次相遇，都是一页温柔的日记。';
