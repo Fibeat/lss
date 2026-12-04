@@ -23,6 +23,14 @@
         .msg.err { border-color: rgba(255,120,120,.4); color: #ffb3b3; }
         .tools { font-size: 12px; color: var(--muted, #9aa0aa); margin-top: 6px; }
         .composer { display: flex; gap: 10px; align-items: flex-end; }
+        .model-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; color: var(--muted, #8a93a6);
+            border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
+            padding: 4px 10px; white-space: nowrap; user-select: none;
+        }
+        .model-tag i { width: 6px; height: 6px; border-radius: 50%; background: #6ee7a8; }
+        .model-tag.off i { background: #e08a8a; }
         .composer textarea {
             flex: 1; min-height: 54px; max-height: 160px; resize: vertical; padding: 12px 14px;
             border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.6;
@@ -66,6 +74,7 @@
 
     <div class="composer">
         <textarea id="input" placeholder="想问什么？（Enter 发送，Shift+Enter 换行）"></textarea>
+        <span class="model-tag off" id="modelTag" title=""><i></i><span id="modelName">模型</span></span>
         <button class="btn" id="send">发送</button>
     </div>
     <div class="status" id="status"></div>
@@ -137,13 +146,21 @@
         ask(q);
     });
 
+    var modelTag = document.getElementById('modelTag');
+    var modelName = document.getElementById('modelName');
+
     fetch('/api/agent/health', { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (data) {
             var agent = (data && data.agent) || {};
+            var name = agent.model || '未命名模型';
+            modelTag.classList.toggle('off', !agent.configured);
+            modelName.textContent = agent.configured ? name : '未配置';
+            modelTag.title = (agent.configured ? '模型：' + name : '模型未配置')
+                + (agent.base_url ? '\n接口：' + agent.base_url : '');
             if (!agent.configured) status.textContent = '助手还没配置模型：在 /etc/lss.env 填 AGENT_API_KEY 后重启 Lss-agent。';
         })
-        .catch(function () {});
+        .catch(function () { modelTag.classList.add('off'); modelName.textContent = '模型未知'; });
 })();
 </script>
 </body>
