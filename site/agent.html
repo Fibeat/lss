@@ -23,16 +23,19 @@
         .msg.err { border-color: rgba(255,120,120,.4); color: #ffb3b3; }
         .tools { font-size: 12px; color: var(--muted, #9aa0aa); margin-top: 6px; }
         .composer { display: flex; gap: 10px; align-items: flex-end; }
+        .input-wrap { position: relative; flex: 1 1 auto; display: flex; }
         .model-tag {
+            position: absolute; left: 10px; bottom: 9px; pointer-events: none;
             display: inline-flex; align-items: center; gap: 6px;
-            font-size: 12px; color: var(--muted, #8a93a6);
-            border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
-            padding: 4px 10px; white-space: nowrap; user-select: none;
+            font-size: 11.5px; color: var(--muted, #8a93a6);
+            background: rgba(9,14,22,.55); border: 1px solid rgba(255,255,255,.1);
+            border-radius: 999px; padding: 2px 8px; white-space: nowrap; user-select: none;
         }
-        .model-tag i { width: 6px; height: 6px; border-radius: 50%; background: #6ee7a8; }
+        .model-tag i { width: 5px; height: 5px; border-radius: 50%; background: #6ee7a8; }
         .model-tag.off i { background: #e08a8a; }
+        .model-tag b { font-weight: 600; color: var(--soft, #d9d4c9); }
         .composer textarea {
-            flex: 1; min-height: 54px; max-height: 160px; resize: vertical; padding: 12px 14px;
+            flex: 1; min-height: 54px; max-height: 160px; resize: vertical; padding: 12px 14px 34px;
             border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.6;
             background: rgba(255,255,255,.06); color: var(--soft, #e7e2d8);
             border: 1px solid var(--line, rgba(255,255,255,.14));
@@ -73,8 +76,10 @@
     <div class="thread" id="thread"></div>
 
     <div class="composer">
-        <textarea id="input" placeholder="想问什么？（Enter 发送，Shift+Enter 换行）"></textarea>
-        <span class="model-tag off" id="modelTag" title=""><i></i><span id="modelName">模型</span></span>
+        <div class="input-wrap">
+            <textarea id="input" placeholder="想问什么？（Enter 发送，Shift+Enter 换行）"></textarea>
+            <span class="model-tag off" id="modelTag" title=""><i></i><span id="modelName">模型</span></span>
+        </div>
         <button class="btn" id="send">发送</button>
     </div>
     <div class="status" id="status"></div>
@@ -154,10 +159,17 @@
         .then(function (data) {
             var agent = (data && data.agent) || {};
             var name = agent.model || '未命名模型';
+            var host = String(agent.base_url || '').replace(/^https?:\/\//, '').split('/')[0];
+            var vendor = host.indexOf('deepseek') >= 0 ? 'DeepSeek'
+                : host.indexOf('volces') >= 0 || host.indexOf('ark') >= 0 ? '火山方舟'
+                : host.indexOf('openai') >= 0 ? 'OpenAI'
+                : host || '模型';
             modelTag.classList.toggle('off', !agent.configured);
-            modelName.textContent = agent.configured ? name : '未配置';
+            modelName.innerHTML = agent.configured
+                ? vendor + ' · <b>' + name + '</b>'
+                : '未配置模型';
             modelTag.title = (agent.configured ? '模型：' + name : '模型未配置')
-                + (agent.base_url ? '\n接口：' + agent.base_url : '');
+                + (host ? '\n接口：' + host : '');
             if (!agent.configured) status.textContent = '助手还没配置模型：在 /etc/lss.env 填 AGENT_API_KEY 后重启 Lss-agent。';
         })
         .catch(function () { modelTag.classList.add('off'); modelName.textContent = '模型未知'; });
