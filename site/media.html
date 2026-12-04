@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>媒体库 · Lss</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261127f">
+    <style>
+        .media-app { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 64px; }
+        .media-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+        .media-head h1 { font-size: 22px; margin: 0; letter-spacing: .08em; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; }
+        .filters input, .filters select {
+            background: rgba(255, 255, 255, .06); color: var(--soft, #e7e2d8);
+            border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 8px;
+            padding: 8px 10px; font: inherit; font-size: 14px;
+        }
+        .filters input[type="date"] { width: 150px; }
+        .filters input[type="search"] { min-width: 200px; flex: 1 1 220px; }
+        .btn {
+            background: rgba(255, 255, 255, .08); color: var(--soft, #e7e2d8);
+            border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 8px;
+            padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer;
+        }
+        .btn:hover { border-color: var(--gold, #d9b36c); color: var(--gold, #d9b36c); }
+        .btn.primary { background: rgba(217, 179, 108, .16); border-color: var(--gold, #d9b36c); color: var(--gold, #d9b36c); }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .chip {
+            padding: 5px 12px; border-radius: 999px; font-size: 13px; cursor: pointer;
+            border: 1px solid var(--line, rgba(255,255,255,.14)); opacity: .8;
+        }
+        .chip.on { border-color: var(--gold, #d9b36c); color: var(--gold, #d9b36c); opacity: 1; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+        .tile { position: relative; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.04); cursor: pointer; }
+        .tile img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+        .tile .meta { padding: 8px 10px; font-size: 12px; color: var(--muted, #9aa0aa); }
+        .tile .meta strong { display: block; color: var(--soft, #e7e2d8); font-weight: 500; margin-bottom: 2px; }
+        .tile.sel { outline: 2px solid var(--gold, #d9b36c); outline-offset: -2px; }
+        .tile .badge { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.55); }
+        .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 12px; padding: 12px; border: 1px dashed var(--line, rgba(255,255,255,.14)); border-radius: 10px; }
+        .bar .count { font-size: 13px; color: var(--muted, #9aa0aa); }
+        .status { font-size: 13px; color: var(--muted, #9aa0aa); min-height: 20px; }
+        .empty { padding: 48px 0; text-align: center; color: var(--muted, #9aa0aa); }
+    </style>
+</head>
+<body class="media-page">
+    <header class="topbar">
+        <button class="brand" type="button">
+            <i class="fas fa-sparkles"></i>
+            <span>Stories</span>
+        </button>
+        <nav class="nav">
+            <a href="/www.html">Home</a>
+            <a href="/gallery.html">Gallery</a>
+            <a href="/snow.html">Snow</a>
+            <a href="/memories.html">Memories</a>
+            <a href="/gems.html">Colored gemstones</a>
+            <a href="/media.html" class="nav-button nav-current">Media</a>
+        </nav>
+    </header>
+
+    <section class="media-app">
+        <div class="media-head">
+            <h1>媒体库</h1>
+            <span class="count" id="totalText">—</span>
+        </div>
+
+        <div class="filters">
+            <input type="search" id="q" placeholder="搜索标题 / 文案 / 文件名">
+            <select id="kind">
+                <option value="">全部类型</option>
+                <option value="photo">照片</option>
+                <option value="video">视频</option>
+            </select>
+            <input type="date" id="from" title="起始日期">
+            <input type="date" id="to" title="结束日期">
+            <select id="album"><option value="">全部相册</option></select>
+            <button class="btn" type="button" id="apply">筛选</button>
+            <button class="btn" type="button" id="reset">重置</button>
+        </div>
+
+        <div class="chips" id="chips"></div>
+
+        <div class="bar">
+            <span class="count" id="selText">已选 0 项</span>
+            <input type="text" id="tagInput" placeholder="标签，如 生日 / 海边" style="background:rgba(255,255,255,.06);color:inherit;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:8px;padding:8px 10px;font:inherit">
+            <button class="btn" type="button" id="tagAdd">加到所选</button>
+            <input type="text" id="albumInput" placeholder="新相册名" style="background:rgba(255,255,255,.06);color:inherit;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:8px;padding:8px 10px;font:inherit">
+            <button class="btn primary" type="button" id="albumAdd">建成相册</button>
+        </div>
+
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" hidden>这里还没有内容。</div>
+        <p class="status" id="status"></p>
+    </section>
+
+    <script src="/assets/js/common.js?v=20261127f"></script>
+    <script>
+    (function () {
+        var grid = document.getElementById('grid');
+        var status = document.getElementById('status');
+        var totalText = document.getElementById('totalText');
+        var selText = document.getElementById('selText');
+        var empty = document.getElementById('empty');
+        var chips = document.getElementById('chips');
+        var albumSelect = document.getElementById('album');
+        var state = { tag: '', album: '', selected: {} };
+
+        function setStatus(text) { status.textContent = text || ''; }
+
+        function api(url, options) {
+            return fetch(url, options || {}).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) {
+                    if (!res.ok) { throw new Error(data.message || ('HTTP ' + res.status)); }
+                    return data;
+                });
+            });
+        }
+
+        function thumb(url) {
+            return (window.LSS_IMG && window.LSS_IMG.thumb) ? window.LSS_IMG.thumb(url) : url;
+        }
+
+        function fmt(date) { return date ? date.slice(0, 10) : ''; }
+
+        function query() {
+            var params = [];
+            var q = document.getElementById('q').value.trim();
+            var kind = document.getElementById('kind').value;
+            var from = document.getElementById('from').value;
+            var to = document.getElementById('to').value;
+            if (q) { params.push('q=' + encodeURIComponent(q)); }
+            if (kind) { params.push('kind=' + kind); }
+            if (from) { params.push('from=' + from); }
+            if (to) { params.push('to=' + to); }
+            if (state.tag) { params.push('tag=' + encodeURIComponent(state.tag)); }
+            if (state.album) { params.push('album=' + state.album); }
+            params.push('limit=120');
+            return '/api/media?' + params.join('&');
+        }
+
+        function render(data) {
+            var items = data.items || [];
+            grid.innerHTML = '';
+            empty.hidden = items.length > 0;
+            totalText.textContent = '共 ' + (data.total || 0) + ' 项';
+            items.forEach(function (item) {
+                var tile = document.createElement('div');
+                tile.className = 'tile' + (state.selected[item.id] ? ' sel' : '');
+                tile.dataset.id = item.id;
+                var img = document.createElement('img');
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.alt = item.title || '';
+                img.src = thumb(item.url);
+                img.onerror = function () { this.onerror = null; this.src = item.url; };
+                var meta = document.createElement('div');
+                meta.className = 'meta';
+                var strong = document.createElement('strong');
+                strong.textContent = item.title || item.url.split('/').pop();
+                meta.appendChild(strong);
+                meta.appendChild(document.createTextNode(fmt(item.captured_at) || '时间未知'));
+                if (item.tags && item.tags.length) {
+                    meta.appendChild(document.createElement('br'));
+                    meta.appendChild(document.createTextNode(item.tags.join(' · ')));
+                }
+                if (item.kind === 'video') {
+                    var badge = document.createElement('span');
+                    badge.className = 'badge';
+                    badge.textContent = '视频';
+                    tile.appendChild(badge);
+                }
+                tile.appendChild(img);
+                tile.appendChild(meta);
+                tile.addEventListener('click', function () {
+                    if (state.selected[item.id]) { delete state.selected[item.id]; }
+                    else { state.selected[item.id] = true; }
+                    tile.classList.toggle('sel');
+                    updateSel();
+                });
+                grid.appendChild(tile);
+            });
+            updateSel();
+        }
+
+        function updateSel() {
+            var n = Object.keys(state.selected).length;
+            selText.textContent = '已选 ' + n + ' 项';
+        }
+
+        function selectedIds() {
+            return Object.keys(state.selected).map(Number);
+        }
+
+        function load() {
+            setStatus('加载中…');
+            api(query()).then(function (data) {
+                render(data);
+                setStatus('');
+            }).catch(function (err) { setStatus('加载失败：' + err.message); });
+        }
+
+        function loadTags() {
+            api('/api/media/tags').then(function (data) {
+                chips.innerHTML = '';
+                var all = document.createElement('span');
+                all.className = 'chip' + (state.tag ? '' : ' on');
+                all.textContent = '全部';
+                all.addEventListener('click', function () { state.tag = ''; loadTags(); load(); });
+                chips.appendChild(all);
+                (data.tags || []).forEach(function (tag) {
+                    var el = document.createElement('span');
+                    el.className = 'chip' + (state.tag === tag.name ? ' on' : '');
+                    el.textContent = tag.name + ' (' + tag.count + ')';
+                    el.addEventListener('click', function () {
+                        state.tag = (state.tag === tag.name) ? '' : tag.name;
+                        loadTags();
+                        load();
+                    });
+                    chips.appendChild(el);
+                });
+            }).catch(function () {});
+        }
+
+        function loadAlbums() {
+            api('/api/media/albums').then(function (data) {
+                albumSelect.innerHTML = '<option value="">全部相册</option>';
+                (data.albums || []).forEach(function (album) {
+                    var opt = document.createElement('option');
+                    opt.value = album.id;
+                    opt.textContent = album.name + ' (' + album.count + ')';
+                    if (String(album.id) === String(state.album)) { opt.selected = true; }
+                    albumSelect.appendChild(opt);
+                });
+            }).catch(function () {});
+        }
+
+        document.getElementById('apply').addEventListener('click', function () {
+            state.album = albumSelect.value;
+            load();
+        });
+        document.getElementById('reset').addEventListener('click', function () {
+            document.getElementById('q').value = '';
+            document.getElementById('kind').value = '';
+            document.getElementById('from').value = '';
+            document.getElementById('to').value = '';
+            albumSelect.value = '';
+            state.tag = '';
+            state.album = '';
+            loadTags();
+            load();
+        });
+        document.getElementById('q').addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { load(); }
+        });
+        albumSelect.addEventListener('change', function () {
+            state.album = albumSelect.value;
+            load();
+        });
+
+        document.getElementById('tagAdd').addEventListener('click', function () {
+            var input = document.getElementById('tagInput');
+            var name = input.value.trim();
+            var ids = selectedIds();
+            if (!name || !ids.length) { setStatus('先选中素材，再填标签'); return; }
+            api('/api/media/tags', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: ids, tags: [name] })
+            }).then(function () {
+                input.value = '';
+                state.selected = {};
+                setStatus('已添加标签「' + name + '」');
+                loadTags();
+                load();
+            }).catch(function (err) { setStatus('失败：' + err.message); });
+        });
+
+        document.getElementById('albumAdd').addEventListener('click', function () {
+            var input = document.getElementById('albumInput');
+            var name = input.value.trim();
+            var ids = selectedIds();
+            if (!name) { setStatus('先填相册名'); return; }
+            api('/api/media/albums', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, ids: ids })
+            }).then(function (data) {
+                input.value = '';
+                state.selected = {};
+                setStatus('相册「' + data.album.name + '」已保存（' + data.added + ' 项）');
+                loadAlbums();
+                load();
+            }).catch(function (err) { setStatus('失败：' + err.message); });
+        });
+
+        loadTags();
+        loadAlbums();
+        load();
+    }());
+    </script>
+</body>
+</html>

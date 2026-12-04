@@ -120,6 +120,12 @@ window.showToast = function (message) {
 
     function addLogout() {
         const nav = document.querySelector('.nav');
+        if (nav && !nav.querySelector('a[href="/media.html"]')) {
+            const mediaLink = document.createElement('a');
+            mediaLink.href = '/media.html';
+            mediaLink.textContent = '媒体';
+            nav.appendChild(mediaLink);
+        }
         if (document.querySelector('.nav-account')) return;
         // admin/profile 页面自带 #userChip，避免出现两个账号胶囊
         if (document.getElementById('userChip')) return;
@@ -190,9 +196,9 @@ window.showToast = function (message) {
 /* ---- 图片派生版本：thumbs（列表）/ view（展示） ---- */
 (function () {
     function variant(src, kind) {
-        var m = /^\/uploads\/([a-z]+)\/(.+)$/.exec(String(src || ''));
+        var m = /^(\/uploads\/.*\/)([^\/]+?)(\.[A-Za-z0-9]+)?$/.exec(String(src || ''));
         if (!m) return src;
-        return '/uploads/' + m[1] + '/' + kind + '/' + m[2];
+        return m[1] + kind + '/' + m[2] + '.jpg';
     }
     window.LSS_IMG = {
         thumb: function (src) { return variant(src, 'thumbs'); },

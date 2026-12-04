@@ -18,6 +18,7 @@ from accounts import service as accounts
 from shared import auth
 from shared.httputil import send_json
 from personal import service as personal
+from media import service as media
 from admin import service as admin
 
 HOST = '172.17.0.1'
@@ -59,6 +60,13 @@ ROUTES = {
     ('POST', '/api/gems/delete'): gems.handle_delete,
     ('GET', '/api/home/moon'): home.handle_moon,
     ('POST', '/api/home/moon'): home.handle_upload,
+    ('GET', '/api/media'): media.handle_list,
+    ('GET', '/api/media/tags'): media.handle_tags,
+    ('POST', '/api/media/tags'): media.handle_tag,
+    ('POST', '/api/media/tags/remove'): media.handle_untag,
+    ('GET', '/api/media/albums'): media.handle_albums,
+    ('POST', '/api/media/albums'): media.handle_album_save,
+    ('POST', '/api/media/albums/delete'): media.handle_album_delete,
     # 兼容旧前端路径
     ('GET', '/photos'): gallery.handle_photos,
     ('POST', '/upload'): gallery.handle_upload,
