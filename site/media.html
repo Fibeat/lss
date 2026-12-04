@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>媒体库 · Lss</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="/assets/css/common.css?v=20261127f">
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261204b">
     <style>
         .media-app { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 64px; }
         .media-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
@@ -37,6 +37,13 @@
         .tile .meta { padding: 8px 10px; font-size: 12px; color: var(--muted, #9aa0aa); }
         .tile .meta strong { display: block; color: var(--soft, #e7e2d8); font-weight: 500; margin-bottom: 2px; }
         .tile.sel { outline: 2px solid var(--gold, #d9b36c); outline-offset: -2px; }
+        .tile .play {
+            position: absolute; left: 8px; bottom: 8px; width: 28px; height: 28px;
+            border-radius: 50%; background: rgba(0,0,0,.62); color: #f0d9a8;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            text-decoration: none;
+        }
+        .tile .play:hover { background: rgba(217,179,108,.85); color: #12161c; }
         .tile .badge { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.55); }
         .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 12px; padding: 12px; border: 1px dashed var(--line, rgba(255,255,255,.14)); border-radius: 10px; }
         .bar .count { font-size: 13px; color: var(--muted, #9aa0aa); }
@@ -95,7 +102,7 @@
         <p class="status" id="status"></p>
     </section>
 
-    <script src="/assets/js/common.js?v=20261127f"></script>
+    <script src="/assets/js/common.js?v=20261204b"></script>
     <script>
     (function () {
         var grid = document.getElementById('grid');
@@ -153,8 +160,11 @@
                 img.loading = 'lazy';
                 img.decoding = 'async';
                 img.alt = item.title || '';
-                img.src = thumb(item.url);
-                img.onerror = function () { this.onerror = null; this.src = item.url; };
+                img.src = (item.kind === 'video' && item.poster) ? item.poster : thumb(item.url);
+                img.onerror = function () {
+                    this.onerror = null;
+                    this.src = (item.kind === 'video' && item.poster) ? item.poster : item.url;
+                };
                 var meta = document.createElement('div');
                 meta.className = 'meta';
                 var strong = document.createElement('strong');
@@ -170,6 +180,14 @@
                     badge.className = 'badge';
                     badge.textContent = '视频';
                     tile.appendChild(badge);
+                }
+                if (item.kind === 'video') {
+                    var play = document.createElement('a');
+                    play.className = 'play';
+                    play.href = '/video.html?id=' + item.id;
+                    play.textContent = '▶';
+                    play.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                    tile.appendChild(play);
                 }
                 tile.appendChild(img);
                 tile.appendChild(meta);

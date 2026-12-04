@@ -126,6 +126,12 @@ window.showToast = function (message) {
             mediaLink.textContent = '媒体';
             nav.appendChild(mediaLink);
         }
+        if (nav && !nav.querySelector('a[href="/video.html"]')) {
+            const videoLink = document.createElement('a');
+            videoLink.href = '/video.html';
+            videoLink.textContent = '视频';
+            nav.appendChild(videoLink);
+        }
         if (document.querySelector('.nav-account')) return;
         // admin/profile 页面自带 #userChip，避免出现两个账号胶囊
         if (document.getElementById('userChip')) return;

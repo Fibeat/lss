@@ -19,6 +19,7 @@ from shared import auth
 from shared.httputil import send_json
 from personal import service as personal
 from media import service as media
+from video import service as video
 from admin import service as admin
 
 HOST = '172.17.0.1'
@@ -67,6 +68,13 @@ ROUTES = {
     ('GET', '/api/media/albums'): media.handle_albums,
     ('POST', '/api/media/albums'): media.handle_album_save,
     ('POST', '/api/media/albums/delete'): media.handle_album_delete,
+    # 视频：分片上传 + 转码 + 播放
+    ('GET', '/api/video/list'): video.handle_list,
+    ('GET', '/api/video'): video.handle_get,
+    ('POST', '/api/video/init'): video.handle_init,
+    ('PUT', '/api/video/chunk'): video.handle_chunk,
+    ('POST', '/api/video/complete'): video.handle_complete,
+    ('POST', '/api/video/delete'): video.handle_delete,
     # 兼容旧前端路径
     ('GET', '/photos'): gallery.handle_photos,
     ('POST', '/upload'): gallery.handle_upload,
@@ -136,6 +144,9 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self._dispatch('POST')
+
+    def do_PUT(self):
+        self._dispatch('PUT')
 
 
 if __name__ == '__main__':

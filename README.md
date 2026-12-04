@@ -123,6 +123,22 @@ cd /usr/local/nginx/html/apps
 /opt/lss-venv/bin/python tools/selftest.py
 ```
 
+## 视频
+
+上传走分片（4MB/片），避开 nginx 的请求体上限；转码由独立的 `Lss-worker` 服务完成，不占用网关线程。
+
+- 依赖：`pip install imageio-ffmpeg`（自带静态 ffmpeg，不需要系统装 ffmpeg）
+- 上传：浏览器 → `POST /api/video/init` → 多片 `PUT /api/video/chunk` → `POST /api/video/complete`
+- 转码：`ffmpeg` 输出 HLS（长边 1280、6 秒切片）+ `poster.jpg`，回写 `video` 与 `media` 表
+- 播放：`/video.html` 用 hls.js 播放；媒体库里的视频显示封面与「▶」入口
+- 队列：Redis `lss:video:jobs`；查看进度 `journalctl -u Lss-worker -f`
+- 单文件上限 3GB；转码中状态 `processing`，失败会写 `error` 字段
+
+```bash
+systemctl status Lss-worker --no-pager
+journalctl -u Lss-worker -n 50 --no-pager
+```
+
 ## 备份
 
 目前没有自动备份，建议定期手工执行：

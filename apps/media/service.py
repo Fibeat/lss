@@ -118,6 +118,9 @@ def _item(row, tags):
         'captured_at': row['captured_at'].strftime('%Y-%m-%d %H:%M:%S') if row['captured_at'] else '',
         'duration': float(row['duration']) if row['duration'] is not None else None,
         'poster': row['poster'] or '',
+        'play': row['hls_path'] or row['url'],
+        'source': row['source'],
+        'source_id': int(row['source_id'] or 0),
         'status': row['status'],
         'tags': tags,
     }

@@ -1,0 +1,16 @@
+[Unit]
+Description=Lss video worker (ffmpeg HLS transcode)
+After=network.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/usr/local/nginx/html/apps
+EnvironmentFile=/etc/lss.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lss-venv/bin/python /usr/local/nginx/html/apps/tools/video_worker.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
