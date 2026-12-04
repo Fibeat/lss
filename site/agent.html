@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>助手 · Lss</title>
+    <link rel="stylesheet" href="/assets/css/common.css?v=20261204c">
+    <style>
+        .agent-app { max-width: 860px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 80px; }
+        .agent-head h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: .08em; }
+        .agent-head p { color: var(--muted, #9aa0aa); font-size: 13px; margin: 0 0 18px; line-height: 1.7; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .chip {
+            padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer;
+            border: 1px solid var(--line, rgba(255,255,255,.14)); color: var(--soft, #e7e2d8);
+            background: rgba(255,255,255,.04);
+        }
+        .chip:hover { border-color: var(--gold, #d9b36c); color: var(--gold, #d9b36c); }
+        .thread { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+        .msg { max-width: 92%; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
+        .msg.me { align-self: flex-end; background: rgba(217,179,108,.14); border: 1px solid rgba(217,179,108,.35); }
+        .msg.ai { align-self: flex-start; background: rgba(255,255,255,.05); border: 1px solid var(--line, rgba(255,255,255,.1)); }
+        .msg.err { border-color: rgba(255,120,120,.4); color: #ffb3b3; }
+        .tools { font-size: 12px; color: var(--muted, #9aa0aa); margin-top: 6px; }
+        .composer { display: flex; gap: 10px; align-items: flex-end; }
+        .composer textarea {
+            flex: 1; min-height: 54px; max-height: 160px; resize: vertical; padding: 12px 14px;
+            border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.6;
+            background: rgba(255,255,255,.06); color: var(--soft, #e7e2d8);
+            border: 1px solid var(--line, rgba(255,255,255,.14));
+        }
+        .btn {
+            background: rgba(217,179,108,.16); color: var(--gold, #d9b36c);
+            border: 1px solid var(--gold, #d9b36c); border-radius: 10px;
+            padding: 12px 20px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap;
+        }
+        .btn[disabled] { opacity: .5; cursor: default; }
+        .status { font-size: 12px; color: var(--muted, #9aa0aa); margin-top: 10px; min-height: 16px; }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/"><span class="spark">✦</span> Stories</a>
+    <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/gallery.html">Gallery</a>
+        <a href="/media.html">媒体</a>
+        <a href="/agent.html" class="on">助手</a>
+    </nav>
+</header>
+
+<main class="agent-app">
+    <div class="agent-head">
+        <h1>助手</h1>
+        <p>问它最近拍了什么、这个月写了什么、某张照片在哪。它只读你自己的数据，不会改东西。</p>
+    </div>
+
+    <div class="chips" id="chips">
+        <span class="chip">这个月拍了多少张照片？</span>
+        <span class="chip">最近一周写了什么日记？</span>
+        <span class="chip">帮我找找「月亮」相关的照片</span>
+        <span class="chip">统计一下我的素材</span>
+    </div>
+
+    <div class="thread" id="thread"></div>
+
+    <div class="composer">
+        <textarea id="input" placeholder="想问什么？（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="btn" id="send">发送</button>
+    </div>
+    <div class="status" id="status"></div>
+</main>
+
+<script src="/assets/js/common.js?v=20261204c"></script>
+<script>
+(function () {
+    var thread = document.getElementById('thread');
+    var input = document.getElementById('input');
+    var send = document.getElementById('send');
+    var status = document.getElementById('status');
+    var busy = false;
+
+    function bubble(cls, text) {
+        var div = document.createElement('div');
+        div.className = 'msg ' + cls;
+        div.textContent = text;
+        thread.appendChild(div);
+        div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        return div;
+    }
+
+    function ask(question) {
+        if (busy || !question.trim()) return;
+        busy = true;
+        send.disabled = true;
+        status.textContent = '想一想…';
+        bubble('me', question);
+        var box = bubble('ai', '');
+        fetch('/api/agent/ask', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: question })
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+              var data = res.d || {};
+              if (!res.ok || data.success === false) {
+                  box.className = 'msg ai err';
+                  box.textContent = data.message || '这次没答上来，再试一次？';
+              } else {
+                  box.textContent = data.answer || '（没有内容）';
+                  if (data.tools && data.tools.length) {
+                      var t = document.createElement('div');
+                      t.className = 'tools';
+                      t.textContent = '用到的工具：' + data.tools.join('、');
+                      box.appendChild(t);
+                  }
+              }
+              status.textContent = '';
+          })
+          .catch(function () {
+              box.className = 'msg ai err';
+              box.textContent = '网络断了，稍后再试。';
+              status.textContent = '';
+          })
+          .then(function () { busy = false; send.disabled = false; input.focus(); });
+    }
+
+    send.addEventListener('click', function () { var q = input.value; input.value = ''; ask(q); });
+    input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); var q = input.value; input.value = ''; ask(q); }
+    });
+    document.getElementById('chips').addEventListener('click', function (ev) {
+        if (!ev.target.classList.contains('chip')) return;
+        var q = ev.target.textContent;
+        input.value = '';
+        ask(q);
+    });
+
+    fetch('/api/agent/health', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            var agent = (data && data.agent) || {};
+            if (!agent.configured) status.textContent = '助手还没配置模型：在 /etc/lss.env 填 AGENT_API_KEY 后重启 Lss-agent。';
+        })
+        .catch(function () {});
+})();
+</script>
+</body>
+</html>

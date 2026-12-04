@@ -20,6 +20,7 @@ from shared.httputil import send_json
 from personal import service as personal
 from media import service as media
 from video import service as video
+from agent import proxy as agent_proxy
 from admin import service as admin
 
 HOST = '172.17.0.1'
@@ -75,6 +76,10 @@ ROUTES = {
     ('PUT', '/api/video/chunk'): video.handle_chunk,
     ('POST', '/api/video/complete'): video.handle_complete,
     ('POST', '/api/video/delete'): video.handle_delete,
+    # 助手（转发给 127.0.0.1:8091 的 Lss-agent）
+    ('POST', '/api/agent/ask'): agent_proxy.handle_ask,
+    ('GET', '/api/agent/health'): agent_proxy.handle_health,
+    ('GET', '/api/agent/summary'): agent_proxy.handle_summary,
     # 兼容旧前端路径
     ('GET', '/photos'): gallery.handle_photos,
     ('POST', '/upload'): gallery.handle_upload,

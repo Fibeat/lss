@@ -1,0 +1,20 @@
+[Unit]
+Description=Lss agent service (openai-agents, Python 3.11)
+After=network.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/usr/local/nginx/html/apps
+EnvironmentFile=/etc/lss.env
+Environment=PYTHONUNBUFFERED=1
+Environment=AGENT_PORT=8091
+ExecStart=/opt/agent-venv/bin/python /usr/local/nginx/html/apps/agent/server.py
+Restart=always
+RestartSec=5
+# 只监听回环，外部不可达
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -139,6 +139,30 @@ systemctl status Lss-worker --no-pager
 journalctl -u Lss-worker -n 50 --no-pager
 ```
 
+## 助手（agent）
+
+用 [openai-agents-python](https://github.com/openai/openai-agents-python) 做的私人助手，独立进程、只读自己的数据。
+
+- 运行环境：`python3.11 -m venv /opt/agent-venv`，装 `openai-agents`、`pymysql`、`redis`、`DBUtils`（3.9 的主程序跑不了这个 SDK）
+- 服务：`Lss-agent`，只监听 `127.0.0.1:8091`；网关鉴权后转发 `/api/agent/*`
+- 页面：`/agent.html`；接口 `POST /api/agent/ask`、`GET /api/agent/health`、`GET /api/agent/summary`
+- 工具（都只读、按 owner 过滤）：`search_media`、`recent_notes`、`media_stats`、`timeline`、`tag_cloud`
+- 配置（写在 `/etc/lss.env`）：
+
+| 变量 | 作用 |
+|---|---|
+| `AGENT_API_KEY` | 模型密钥，留空则助手返回 503 并提示未配置 |
+| `AGENT_BASE_URL` | 默认 `https://api.deepseek.com/v1`，换模型厂商只改这里 |
+| `AGENT_MODEL` | 默认 `deepseek-chat` |
+| `AGENT_INTERNAL_TOKEN` | 网关到助手的内部令牌，随机生成 |
+
+```bash
+systemctl status Lss-agent --no-pager
+journalctl -u Lss-agent -n 50 --no-pager
+```
+
+每周摘要由 cron 生成：周一 08:00 跑 `apps/agent/weekly.py`，结果写到 `apps/agent/data/weekly.md`，页面/接口读取同一个文件。
+
 ## 备份
 
 目前没有自动备份，建议定期手工执行：

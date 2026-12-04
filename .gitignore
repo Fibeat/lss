@@ -15,3 +15,6 @@ apps/gallery/data/
 # 备份文件（部署时产生的 .bak / .bak.日期）
 *.bak
 *.bak.*
+
+# 生成的每周摘要
+/apps/agent/data/
